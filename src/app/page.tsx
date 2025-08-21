@@ -9,13 +9,21 @@ import { TradingSignalGenerator } from '@/components/dashboard/trading-signal-ge
 import { RecentSignals } from '@/components/dashboard/recent-signals';
 import { Coins, Bot, Wallet, BarChart } from 'lucide-react';
 import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
+import { useUser } from '@/hooks/use-user';
 
 export default function DashboardPage() {
+  const { user } = useUser();
   const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
-  const [portfolioValue, setPortfolioValue] = useState(125430.50);
-  const [todaysPL, setTodaysPL] = useState(1280.75);
+  const [portfolioValue, setPortfolioValue] = useState(0);
+  const [todaysPL, setTodaysPL] = useState(0);
 
   useEffect(() => {
+    // We will replace this with real data from Binance API later
+    const initialPortfolioValue = 125430.50;
+    const initialTodaysPL = 1280.75;
+    setPortfolioValue(initialPortfolioValue);
+    setTodaysPL(initialTodaysPL);
+
     const interval = setInterval(() => {
       setPortfolioValue(prev => prev + (Math.random() - 0.5) * 100);
       setTodaysPL(prev => prev + (Math.random() - 0.5) * 20);
@@ -31,12 +39,13 @@ export default function DashboardPage() {
     ]);
   }, []);
 
-  const portfolioChange = (portfolioValue / 125430.50 - 1) * 100;
-  const plChange = (todaysPL / (portfolioValue - todaysPL) -1) * 100;
+  const portfolioChange = portfolioValue > 0 ? (portfolioValue / 125430.50 - 1) * 100 : 0;
+  const plChange = todaysPL > 0 && portfolioValue > todaysPL ? (todaysPL / (portfolioValue - todaysPL) - 1) * 100 : 0;
 
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
+      <h2 className="text-2xl font-bold">Welcome, {user?.displayName || 'Trader'}!</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Portfolio Value"

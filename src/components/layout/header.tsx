@@ -16,11 +16,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell, LifeBuoy, LogOut, Settings, User } from 'lucide-react';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
 import { signOut as serverSignOut } from '@/app/actions';
+import { useUser } from '@/hooks/use-user';
 
 function getTitleFromPathname(pathname: string) {
     if (pathname === '/') return 'Dashboard';
@@ -34,15 +35,14 @@ function getTitleFromPathname(pathname: string) {
 
 export function AppHeader() {
   const { isMobile } = useSidebar();
+  const { user } = useUser();
   const pathname = usePathname();
-  const router = useRouter();
   const title = getTitleFromPathname(pathname);
 
   const handleSignOut = async () => {
     const auth = getFirebaseAuth();
-    await firebaseSignOut(auth);
-    await serverSignOut();
-    router.push('/login');
+    await firebaseSignOut(auth); // Sign out on client
+    await serverSignOut(); // Sign out on server and clear cookie
   };
 
   return (
@@ -60,7 +60,7 @@ export function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
               <Image
-                src="https://placehold.co/100x100.png"
+                src={user?.photoURL || "https://placehold.co/100x100.png"}
                 width={36}
                 height={36}
                 alt="User Avatar"
@@ -71,7 +71,7 @@ export function AppHeader() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{user?.displayName || user?.email}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/profile">

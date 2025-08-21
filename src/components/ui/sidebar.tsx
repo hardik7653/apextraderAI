@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -555,7 +556,7 @@ const SidebarMenuButton = React.forwardRef<
     },
     ref
   ) => {
-    const Comp = asChild ? Slot : 'a'
+    const Comp = asChild ? Slot : Link;
     const { isMobile, state } = useSidebar()
 
     const button = (
@@ -565,7 +566,7 @@ const SidebarMenuButton = React.forwardRef<
         data-size={size}
         data-active={isActive}
         className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
-        href={href as string}
+        href={href}
         {...props}
       />
     )
@@ -764,5 +765,3 @@ export {
   SidebarTrigger,
   useSidebar,
 }
-
-    

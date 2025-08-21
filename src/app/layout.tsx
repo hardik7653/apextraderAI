@@ -9,6 +9,8 @@ import { AppSidebar } from '@/components/layout/sidebar';
 import { AppHeader } from '@/components/layout/header';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
+import { UserProvider } from '@/hooks/use-user';
+import type { User } from 'firebase/auth';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -25,8 +27,9 @@ function AuthLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayout({ children, user }: { children: React.ReactNode, user: User | null }) {
     return (
+      <UserProvider user={user}>
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
             <AppSidebar />
@@ -36,13 +39,16 @@ function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </SidebarProvider>
+      </UserProvider>
     )
 }
 
 export default function RootLayout({
   children,
+  user
 }: Readonly<{
   children: React.ReactNode;
+  user: User | null;
 }>) {
   const pathname = usePathname();
   const isAuthPage = ['/login', '/register'].includes(pathname);
@@ -62,7 +68,7 @@ export default function RootLayout({
         {isAuthPage ? (
             <AuthLayout>{children}</AuthLayout>
         ) : (
-            <AppLayout>{children}</AppLayout>
+            <AppLayout user={user}>{children}</AppLayout>
         )}
         <Toaster />
       </body>

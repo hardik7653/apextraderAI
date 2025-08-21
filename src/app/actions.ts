@@ -9,8 +9,10 @@ import {
   generateTradingSignal,
   TradingSignalInput,
 } from '@/ai/flows/trading-signal-generation';
-import { getAdminAuth } from '@/lib/firebase-admin';
+import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 
 export async function getModelPerformance() {
   const input: AiModelPerformanceSummaryInput = {
@@ -73,12 +75,52 @@ export async function signUp(prevState: any, formData: FormData) {
 
 
 export async function signIn(idToken: string) {
-    // This is a placeholder for the actual sign-in logic.
-    // In a real app, you would verify the idToken and create a session cookie.
-    console.log('ID Token received, would create session here.');
+    const auth = getAdminAuth();
+    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
+    const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn });
+    cookies().set('session', sessionCookie, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: expiresIn,
+        path: '/',
+    });
+    redirect('/');
 }
 
 export async function signOut() {
-    // This is a placeholder for the actual sign-out logic.
-    console.log('Signing out');
+    cookies().delete('session');
+    redirect('/login');
+}
+
+export async function saveApiKeys(prevState: any, formData: FormData) {
+    const session = cookies().get('session')?.value;
+    if (!session) {
+        return { error: 'You must be logged in to save API keys.' };
+    }
+
+    try {
+        const auth = getAdminAuth();
+        const decodedToken = await auth.verifySessionCookie(session, true);
+        const uid = decodedToken.uid;
+
+        const apiKey = formData.get('apiKey') as string;
+        const secretKey = formData.get('secretKey') as string;
+
+        if (!apiKey || !secretKey) {
+            return { error: 'Both API Key and Secret Key are required.' };
+        }
+
+        const db = getAdminDb();
+        await db.collection('users').doc(uid).set({
+            binanceApiKey: apiKey,
+            binanceSecretKey: secretKey,
+        }, { merge: true });
+        
+        revalidatePath('/settings');
+        return { success: 'API keys saved successfully!' };
+
+    } catch (error) {
+        console.error(error);
+        return { error: 'An unexpected error occurred while saving the keys.' };
+    }
 }
