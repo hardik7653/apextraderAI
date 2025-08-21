@@ -20,22 +20,8 @@ if (getApps().length === 0) {
     app = getApp();
 }
 
-let auth: Auth;
-let db: Firestore;
-
-const getFirebaseAuth = () => {
-    if (!auth) {
-        auth = getAuth(app);
-    }
-    return auth;
-}
-
-const getFirebaseDb = () => {
-    if (!db) {
-        db = getFirestore(app);
-    }
-    return db;
-}
+const getFirebaseAuth = () => getAuth(app);
+const getFirebaseDb = () => getFirestore(app);
 
 
 export { app, getFirebaseAuth, getFirebaseDb };
