@@ -1,0 +1,84 @@
+'use client';
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  SidebarFooter,
+} from '@/components/ui/sidebar';
+import { ApexTraderLogo } from '@/components/icons';
+import {
+  LayoutDashboard,
+  Signal,
+  BrainCircuit,
+  Bell,
+  Settings,
+} from 'lucide-react';
+
+const menuItems = [
+  {
+    href: '#',
+    icon: LayoutDashboard,
+    label: 'Dashboard',
+    isActive: true,
+  },
+  {
+    href: '#',
+    icon: Signal,
+    label: 'Trading Signals',
+  },
+  {
+    href: '#',
+    icon: BrainCircuit,
+    label: 'Model Performance',
+  },
+  {
+    href: '#',
+    icon: Bell,
+    label: 'Alerts',
+  },
+];
+
+export function AppSidebar() {
+  return (
+    <Sidebar variant="sidebar" collapsible="icon">
+      <SidebarHeader>
+        <div className="flex items-center gap-2 p-2">
+          <ApexTraderLogo className="size-8" />
+          <span className="text-lg font-semibold text-sidebar-foreground">
+            ApexTraderAI
+          </span>
+        </div>
+      </SidebarHeader>
+      <SidebarContent className="p-2">
+        <SidebarMenu>
+          {menuItems.map((item) => (
+            <SidebarMenuItem key={item.label}>
+              <SidebarMenuButton
+                href={item.href}
+                isActive={item.isActive}
+                tooltip={item.label}
+              >
+                <item.icon />
+                <span>{item.label}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarContent>
+      <SidebarFooter className="p-2">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton href="#" tooltip="Settings">
+              <Settings />
+              <span>Settings</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}

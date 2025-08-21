@@ -1,3 +1,61 @@
-export default function Home() {
-  return <></>;
+import { StatCard } from '@/components/dashboard/stat-card';
+import { MarketChart } from '@/components/dashboard/market-chart';
+import { ModelStatus } from '@/components/dashboard/model-status';
+import { TradingSignalGenerator } from '@/components/dashboard/trading-signal-generator';
+import { RecentSignals } from '@/components/dashboard/recent-signals';
+import { Coins, Bot, Wallet, BarChart } from 'lucide-react';
+
+export default function DashboardPage() {
+  return (
+    <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard
+          title="Portfolio Value"
+          value="$125,430.50"
+          change="+2.5%"
+          icon={Wallet}
+          changeColor="text-green-500"
+        />
+        <StatCard
+          title="Today's P/L"
+          value="$1,280.75"
+          change="+1.03%"
+          icon={BarChart}
+          changeColor="text-green-500"
+        />
+        <StatCard
+          title="Active Bots"
+          value="3"
+          change="1 Inactive"
+          icon={Bot}
+          changeColor="text-yellow-500"
+        />
+        <StatCard
+          title="Tracked Assets"
+          value="12"
+          change="+2 this week"
+          icon={Coins}
+          changeColor="text-muted-foreground"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <MarketChart />
+        </div>
+        <div className="flex flex-col gap-6">
+          <ModelStatus />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-1">
+          <TradingSignalGenerator />
+        </div>
+        <div className="xl:col-span-2">
+          <RecentSignals />
+        </div>
+      </div>
+    </div>
+  );
 }
