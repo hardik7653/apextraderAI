@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, KeyRound, AlertCircle } from 'lucide-react';
+import { KeyRound, AlertCircle, Loader } from 'lucide-react';
 import { saveApiKeys } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -28,8 +28,15 @@ const initialState = {
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending}>
-      {pending ? 'Saving...' : 'Save API Keys & Continue'}
+    <Button type="submit" disabled={pending} className="w-full">
+      {pending ? (
+          <>
+            <Loader className="mr-2 h-4 w-4 animate-spin" />
+            Saving...
+          </>
+      ) : (
+        'Save API Keys & Continue'
+      )}
     </Button>
   );
 }
@@ -64,7 +71,7 @@ export default function SettingsPage() {
             <KeyRound /> Configure Binance API Keys
           </CardTitle>
           <CardDescription>
-            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio.
+            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio. Your keys are stored securely and are not shared.
           </CardDescription>
         </CardHeader>
         <form action={formAction}>
@@ -73,7 +80,7 @@ export default function SettingsPage() {
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Security Warning</AlertTitle>
               <AlertDescription>
-                Never share your API keys. Ensure that you have restricted API permissions on Binance for added security.
+                For security, ensure these API keys only have permission to read data and execute trades. Do not grant withdrawal permissions.
               </AlertDescription>
             </Alert>
             <div className="space-y-2">
@@ -96,6 +103,24 @@ export default function SettingsPage() {
                 required
               />
             </div>
+             {state?.error && (
+                <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Save Error</AlertTitle>
+                    <AlertDescription>
+                        {state.error}
+                    </AlertDescription>
+                </Alert>
+            )}
+            {state?.success && (
+                <Alert variant="default" className='border-green-500 text-green-700'>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Success</AlertTitle>
+                    <AlertDescription>
+                        {state.success}
+                    </AlertDescription>
+                </Alert>
+            )}
           </CardContent>
           <CardFooter className="flex justify-end">
             <SubmitButton />
