@@ -8,9 +8,9 @@ import { Toaster } from '@/components/ui/toaster';
 import { AppSidebar } from '@/components/layout/sidebar';
 import { AppHeader } from '@/components/layout/header';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import { usePathname } from 'next/navigation';
-import { UserProvider } from '@/hooks/use-user';
-import type { User } from 'firebase/auth';
+import { usePathname, useRouter } from 'next/navigation';
+import { UserProvider, useUser } from '@/hooks/use-user';
+import { useEffect } from 'react';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -28,6 +28,33 @@ function AuthLayout({ children }: { children: React.ReactNode }) {
 }
 
 function MainAppLayout({ children }: { children: React.ReactNode }) {
+    const { user, loading } = useUser();
+    const router = useRouter();
+    const pathname = usePathname();
+
+    useEffect(() => {
+        if (!loading && !user && !['/login', '/register'].includes(pathname)) {
+            router.push('/login');
+        }
+        if (!loading && user && ['/login', '/register'].includes(pathname)) {
+            router.push('/');
+        }
+    }, [user, loading, router, pathname]);
+
+    if (loading || (!user && !['/login', '/register'].includes(pathname))) {
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <div className="h-16 w-16 animate-spin rounded-full border-4 border-solid border-primary border-t-transparent"></div>
+            </div>
+        );
+    }
+    
+    const isAuthPage = ['/login', '/register'].includes(pathname);
+    
+    if (isAuthPage) {
+        return <AuthLayout>{children}</AuthLayout>;
+    }
+
     return (
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
@@ -46,8 +73,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const isAuthPage = ['/login', '/register'].includes(pathname);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -61,12 +86,10 @@ export default function RootLayout({
           inter.variable
         )}
       >
-        <UserProvider user={null}>
-            {isAuthPage ? (
-                <AuthLayout>{children}</AuthLayout>
-            ) : (
-                <MainAppLayout>{children}</MainAppLayout>
-            )}
+        <UserProvider>
+            <MainAppLayout>
+                {children}
+            </MainAppLayout>
             <Toaster />
         </UserProvider>
       </body>

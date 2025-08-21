@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApexTraderLogo } from '@/components/icons';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -24,6 +24,7 @@ import { signIn as createSession } from '@/app/actions';
 
 
 export default function LoginPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const message = searchParams.get('message');
   const [email, setEmail] = useState('');
@@ -40,7 +41,9 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const idToken = await userCredential.user.getIdToken();
       await createSession(idToken); // Create session cookie on the server
-      // The redirect will be handled by the server action
+      // The layout will handle the redirect, but we can push to trigger re-evaluation
+      router.push('/');
+      router.refresh();
     } catch (error: any) {
         console.error(error);
         if (error.code === 'auth/invalid-credential') {

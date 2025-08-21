@@ -16,7 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell, LifeBuoy, LogOut, Settings, User } from 'lucide-react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { getFirebaseAuth } from '@/lib/firebase';
@@ -37,12 +37,14 @@ export function AppHeader() {
   const { isMobile } = useSidebar();
   const { user } = useUser();
   const pathname = usePathname();
+  const router = useRouter();
   const title = getTitleFromPathname(pathname);
 
   const handleSignOut = async () => {
     const auth = getFirebaseAuth();
     await firebaseSignOut(auth); // Sign out on client
     await serverSignOut(); // Sign out on server and clear cookie
+    router.push('/login'); // Redirect on client
   };
 
   return (

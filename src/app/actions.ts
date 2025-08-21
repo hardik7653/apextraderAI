@@ -9,7 +9,7 @@ import {
   generateTradingSignal,
   TradingSignalInput,
 } from '@/ai/flows/trading-signal-generation';
-import { auth, db } from '@/lib/firebase-admin';
+import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
@@ -57,7 +57,7 @@ export async function signUp(prevState: any, formData: FormData) {
     const password = formData.get('password') as string;
 
     try {
-        await auth.createUser({
+        await getAdminAuth().createUser({
             email,
             password,
             displayName: name,
@@ -75,19 +75,19 @@ export async function signUp(prevState: any, formData: FormData) {
 
 export async function signIn(idToken: string) {
     const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-    const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn });
+    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, { expiresIn });
     cookies().set('session', sessionCookie, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         maxAge: expiresIn,
         path: '/',
     });
-    redirect('/');
+    // This function will now be called from the client, so redirect happens there.
 }
 
 export async function signOut() {
     cookies().delete('session');
-    redirect('/login');
+    // This function will now be called from the client, so redirect happens there.
 }
 
 export async function saveApiKeys(prevState: any, formData: FormData) {
@@ -97,7 +97,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     }
 
     try {
-        const decodedToken = await auth.verifySessionCookie(session, true);
+        const decodedToken = await getAdminAuth().verifySessionCookie(session, true);
         const uid = decodedToken.uid;
 
         const apiKey = formData.get('apiKey') as string;
@@ -107,7 +107,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
             return { error: 'Both API Key and Secret Key are required.' };
         }
 
-        await db.collection('users').doc(uid).set({
+        await getAdminDb().collection('users').doc(uid).set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
         }, { merge: true });

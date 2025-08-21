@@ -4,17 +4,23 @@ import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
 let app: admin.App;
-let auth: Auth;
-let db: Firestore;
 
-if (!admin.apps.length) {
+function getApp(): admin.App {
+  if (app) {
+    return app;
+  }
+  if (admin.apps.length > 0) {
+    app = admin.app();
+    return app;
+  }
   app = admin.initializeApp();
-  auth = admin.auth();
-  db = admin.firestore();
-} else {
-  app = admin.app();
-  auth = admin.auth();
-  db = admin.firestore();
+  return app;
 }
 
-export { auth, db };
+export function getAdminAuth(): Auth {
+  return getApp().auth();
+}
+
+export function getAdminDb(): Firestore {
+  return getApp().firestore();
+}

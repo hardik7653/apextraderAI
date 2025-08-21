@@ -15,12 +15,10 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({
   children,
-  user: initialUser,
 }: {
   children: React.ReactNode;
-  user: User | null;
 }) {
-  const [user, setUser] = useState<User | null>(initialUser);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
