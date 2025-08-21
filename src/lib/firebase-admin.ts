@@ -7,16 +7,14 @@ let app: admin.App;
 let auth: Auth;
 let db: Firestore;
 
-function initializeFirebaseAdmin() {
-  if (!admin.apps.length) {
-    app = admin.initializeApp();
-    auth = admin.auth();
-    db = admin.firestore();
-  }
+if (!admin.apps.length) {
+  app = admin.initializeApp();
+  auth = admin.auth();
+  db = admin.firestore();
+} else {
+  app = admin.app();
+  auth = admin.auth();
+  db = admin.firestore();
 }
 
-// Call the function to initialize Firebase Admin
-initializeFirebaseAdmin();
-
-// Export the initialized instances
 export { auth, db };
