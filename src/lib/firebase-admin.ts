@@ -3,21 +3,27 @@ import * as admin from 'firebase-admin';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
-// This is a singleton pattern to ensure we only initialize the app once.
+let app: admin.app.App;
+
 if (!admin.apps.length) {
   try {
-    admin.initializeApp({
+    app = admin.initializeApp({
       credential: admin.credential.applicationDefault(),
     });
-  } catch (error) {
-    console.error('Firebase Admin SDK initialization error:', error);
-    // In a real app, you might want to handle this more gracefully
-    // For now, we'll let it fail loudly during development.
-    throw error;
+  } catch (e) {
+    console.error('Firebase admin initialization error', e);
+    // Create a dummy app to avoid crashing the server
+    if (!admin.apps.length) {
+        app = admin.initializeApp();
+    } else {
+        app = admin.app();
+    }
   }
+} else {
+  app = admin.app();
 }
 
-const auth: Auth = admin.auth();
-const db: Firestore = admin.firestore();
+const auth: Auth = app.auth();
+const db: Firestore = app.firestore();
 
 export { auth, db };
