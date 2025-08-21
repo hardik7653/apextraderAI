@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { MarketChart } from '@/components/dashboard/market-chart';
 import { ModelStatus } from '@/components/dashboard/model-status';
@@ -12,6 +12,17 @@ import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
 
 export default function DashboardPage() {
   const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
+  const [portfolioValue, setPortfolioValue] = useState(125430.50);
+  const [todaysPL, setTodaysPL] = useState(1280.75);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPortfolioValue(prev => prev + (Math.random() - 0.5) * 100);
+      setTodaysPL(prev => prev + (Math.random() - 0.5) * 20);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
 
   const handleNewSignal = (newSignal: TradingSignalOutput) => {
     setSignals((prevSignals) => [
@@ -20,22 +31,26 @@ export default function DashboardPage() {
     ]);
   };
 
+  const portfolioChange = (portfolioValue / 125430.50 - 1) * 100;
+  const plChange = (todaysPL / (portfolioValue - todaysPL) -1) * 100;
+
+
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Portfolio Value"
-          value="$125,430.50"
-          change="+2.5%"
+          value={`$${portfolioValue.toFixed(2)}`}
+          change={`${portfolioChange.toFixed(2)}%`}
           icon={Wallet}
-          changeColor="text-green-500"
+          changeColor={portfolioChange >= 0 ? 'text-green-500' : 'text-red-500'}
         />
         <StatCard
           title="Today's P/L"
-          value="$1,280.75"
-          change="+1.03%"
+          value={`$${todaysPL.toFixed(2)}`}
+          change={`${plChange.toFixed(2)}%`}
           icon={BarChart}
-          changeColor="text-green-500"
+          changeColor={plChange >= 0 ? 'text-green-500' : 'text-red-500'}
         />
         <StatCard
           title="Active Bots"
