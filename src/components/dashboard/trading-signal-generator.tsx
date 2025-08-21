@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useFormState, useFormStatus } from 'react-dom';
 import {
   Card,
   CardContent,
@@ -26,9 +26,7 @@ const initialState = {
 };
 
 function SubmitButton() {
-  // The type of useFormStatus is not available in this context,
-  // this is a workaround to avoid adding a dependency.
-  const { pending } = { pending: false }; // useFormStatus();
+  const { pending } = useFormStatus();
   return (
     <Button type="submit" className="w-full" disabled={pending}>
       {pending ? 'Generating...' : 'Generate Signal'}

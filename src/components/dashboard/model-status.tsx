@@ -25,9 +25,19 @@ export function ModelStatus() {
       try {
         setLoading(true);
         const performanceData = await getModelPerformance();
-        setData(performanceData);
+        if (performanceData) {
+            // Generate random values on the client to avoid hydration mismatch
+            setData({
+                ...performanceData,
+                accuracy: Math.random(),
+                winRate: Math.random(),
+            });
+        } else {
+            setData(null);
+        }
       } catch (error) {
         console.error('Failed to fetch model performance:', error);
+        setData(null);
       } finally {
         setLoading(false);
       }

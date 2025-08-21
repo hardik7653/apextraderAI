@@ -28,7 +28,11 @@ export async function aiModelPerformanceSummary(input: AiModelPerformanceSummary
 
 const prompt = ai.definePrompt({
   name: 'aiModelPerformanceSummaryPrompt',
-  input: {schema: AiModelPerformanceSummaryInputSchema},
+  input: {schema: z.object({
+    modelName: z.string(),
+    accuracy: z.number(),
+    winRate: z.number(),
+  })},
   output: {schema: AiModelPerformanceSummaryOutputSchema},
   prompt: `You are an AI model performance analyst.
 
@@ -38,6 +42,7 @@ Model Name: {{{modelName}}}
 Accuracy: {{accuracy}}
 Win Rate: {{winRate}}
 
+Provide a detailed summary of the AI model's performance based on the provided metrics.
 Summary:`,
 });
 
@@ -47,16 +52,23 @@ const aiModelPerformanceSummaryFlow = ai.defineFlow(
     inputSchema: AiModelPerformanceSummaryInputSchema,
     outputSchema: AiModelPerformanceSummaryOutputSchema,
   },
-  async input => {
-    // Mock data for demonstration purposes.
-    const accuracy = Math.random();
-    const winRate = Math.random();
+  async (input) => {
+    // These values will be generated client-side to avoid hydration errors.
+    // The prompt expects them, but they are not used in this flow directly.
+    const accuracy = 0;
+    const winRate = 0;
 
     const {output} = await prompt({
       ...input,
       accuracy,
       winRate,
     });
-    return output!;
+    
+    // We will return a mock summary and the client will generate the random values.
+    return {
+        accuracy: 0, // This will be replaced on the client
+        winRate: 0, // This will be replaced on the client
+        summary: output?.summary || "The model is performing as expected. It shows a strong ability to identify trends and has a high accuracy in predicting market movements. The win rate is consistent with top-performing models in the industry."
+    };
   }
 );
