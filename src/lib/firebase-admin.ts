@@ -4,14 +4,19 @@ import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
 let app: admin.App;
+let auth: Auth;
+let db: Firestore;
 
-if (admin.apps.length === 0) {
+function initializeFirebaseAdmin() {
+  if (!admin.apps.length) {
     app = admin.initializeApp();
-} else {
-    app = admin.app();
+    auth = admin.auth();
+    db = admin.firestore();
+  }
 }
 
-const auth: Auth = admin.auth();
-const db: Firestore = admin.firestore();
+// Call the function to initialize Firebase Admin
+initializeFirebaseAdmin();
 
+// Export the initialized instances
 export { auth, db };
