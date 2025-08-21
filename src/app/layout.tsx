@@ -21,15 +21,14 @@ const metadata: Metadata = {
 
 function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="min-h-screen bg-background">
       {children}
-    </>
+    </div>
   );
 }
 
-function AppLayout({ children, user }: { children: React.ReactNode, user: User | null }) {
+function MainAppLayout({ children }: { children: React.ReactNode }) {
     return (
-      <UserProvider user={user}>
         <SidebarProvider>
           <div className="flex min-h-screen w-full">
             <AppSidebar />
@@ -39,16 +38,13 @@ function AppLayout({ children, user }: { children: React.ReactNode, user: User |
             </div>
           </div>
         </SidebarProvider>
-      </UserProvider>
     )
 }
 
 export default function RootLayout({
   children,
-  user
 }: Readonly<{
   children: React.ReactNode;
-  user: User | null;
 }>) {
   const pathname = usePathname();
   const isAuthPage = ['/login', '/register'].includes(pathname);
@@ -65,12 +61,14 @@ export default function RootLayout({
           inter.variable
         )}
       >
-        {isAuthPage ? (
-            <AuthLayout>{children}</AuthLayout>
-        ) : (
-            <AppLayout user={user}>{children}</AppLayout>
-        )}
-        <Toaster />
+        <UserProvider user={null}>
+            {isAuthPage ? (
+                <AuthLayout>{children}</AuthLayout>
+            ) : (
+                <MainAppLayout>{children}</MainAppLayout>
+            )}
+            <Toaster />
+        </UserProvider>
       </body>
     </html>
   );
