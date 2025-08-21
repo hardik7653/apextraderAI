@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { StatCard } from '@/components/dashboard/stat-card';
 import { MarketChart } from '@/components/dashboard/market-chart';
 import { ModelStatus } from '@/components/dashboard/model-status';
@@ -24,12 +24,12 @@ export default function DashboardPage() {
   }, []);
 
 
-  const handleNewSignal = (newSignal: TradingSignalOutput) => {
+  const handleNewSignal = useCallback((newSignal: TradingSignalOutput) => {
     setSignals((prevSignals) => [
         {...newSignal, asset: 'BTC/USD', time: 'Just now'}, 
         ...prevSignals
     ]);
-  };
+  }, []);
 
   const portfolioChange = (portfolioValue / 125430.50 - 1) * 100;
   const plChange = (todaysPL / (portfolioValue - todaysPL) -1) * 100;
