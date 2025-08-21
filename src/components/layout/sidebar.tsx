@@ -25,10 +25,10 @@ export function AppSidebar() {
 
   const menuItems = [
     {
-      href: '/',
+      href: '/dashboard',
       icon: LayoutDashboard,
       label: 'Dashboard',
-      isActive: pathname === '/',
+      isActive: pathname === '/dashboard',
     },
     {
       href: '/signals',
@@ -77,14 +77,6 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="p-2">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton href="/settings" tooltip="Settings" isActive={pathname === '/settings'}>
-              <Settings />
-              <span>Settings</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
   );

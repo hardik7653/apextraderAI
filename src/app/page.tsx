@@ -1,97 +1,107 @@
 
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { StatCard } from '@/components/dashboard/stat-card';
-import { MarketChart } from '@/components/dashboard/market-chart';
-import { ModelStatus } from '@/components/dashboard/model-status';
-import { TradingSignalGenerator } from '@/components/dashboard/trading-signal-generator';
-import { RecentSignals } from '@/components/dashboard/recent-signals';
-import { Coins, Bot, Wallet, BarChart } from 'lucide-react';
-import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
+import { useActionState, useEffect } from 'react';
+import { useFormStatus } from 'react-dom';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Settings, KeyRound, AlertCircle } from 'lucide-react';
+import { saveApiKeys } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useRouter } from 'next/navigation';
 
-export default function DashboardPage() {
-  const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
-  const [portfolioValue, setPortfolioValue] = useState(0);
-  const [todaysPL, setTodaysPL] = useState(0);
+const initialState = {
+  success: null,
+  error: null,
+};
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending}>
+      {pending ? 'Saving...' : 'Save API Keys & Continue'}
+    </Button>
+  );
+}
+
+export default function SettingsPage() {
+  const [state, formAction] = useActionState(saveApiKeys, initialState);
+  const { toast } = useToast();
+  const router = useRouter();
 
   useEffect(() => {
-    // We will replace this with real data from Binance API later
-    const initialPortfolioValue = 125430.50;
-    const initialTodaysPL = 1280.75;
-    setPortfolioValue(initialPortfolioValue);
-    setTodaysPL(initialTodaysPL);
-
-    const interval = setInterval(() => {
-      setPortfolioValue(prev => prev + (Math.random() - 0.5) * 100);
-      setTodaysPL(prev => prev + (Math.random() - 0.5) * 20);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
-
-
-  const handleNewSignal = useCallback((newSignal: TradingSignalOutput) => {
-    setSignals((prevSignals) => [
-        {...newSignal, asset: 'BTC/USD', time: 'Just now'}, 
-        ...prevSignals
-    ]);
-  }, []);
-
-  const portfolioChange = portfolioValue > 0 ? (portfolioValue / 125430.50 - 1) * 100 : 0;
-  const plChange = todaysPL > 0 && portfolioValue > todaysPL ? (todaysPL / (portfolioValue - todaysPL) - 1) * 100 : 0;
-
+    if (state?.error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: state.error,
+      });
+    }
+    if (state?.success) {
+      toast({
+        title: 'Success',
+        description: state.success,
+      });
+      router.push('/dashboard');
+    }
+  }, [state, toast, router]);
 
   return (
-    <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
-      <h2 className="text-2xl font-bold">Welcome, Trader!</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          title="Portfolio Value"
-          value={`$${portfolioValue.toFixed(2)}`}
-          change={`${portfolioChange.toFixed(2)}%`}
-          icon={Wallet}
-          changeColor={portfolioChange >= 0 ? 'text-green-500' : 'text-red-500'}
-        />
-        <StatCard
-          title="Today's P/L"
-          value={`$${todaysPL.toFixed(2)}`}
-          change={`${plChange.toFixed(2)}%`}
-          icon={BarChart}
-          changeColor={plChange >= 0 ? 'text-green-500' : 'text-red-500'}
-        />
-        <StatCard
-          title="Active Bots"
-          value="3"
-          change="1 Inactive"
-          icon={Bot}
-          changeColor="text-yellow-500"
-        />
-        <StatCard
-          title="Tracked Assets"
-          value="12"
-          change="+2 this week"
-          icon={Coins}
-          changeColor="text-muted-foreground"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <MarketChart />
-        </div>
-        <div className="flex flex-col gap-6">
-          <ModelStatus />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-1">
-          <TradingSignalGenerator onNewSignal={handleNewSignal} />
-        </div>
-        <div className="xl:col-span-2">
-          <RecentSignals signals={signals} />
-        </div>
-      </div>
+    <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background flex justify-center items-center min-h-screen">
+      <Card className="w-full max-w-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <KeyRound /> Configure Binance API Keys
+          </CardTitle>
+          <CardDescription>
+            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio.
+          </CardDescription>
+        </CardHeader>
+        <form action={formAction}>
+          <CardContent className="space-y-4">
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Security Warning</AlertTitle>
+              <AlertDescription>
+                Never share your API keys. Ensure that you have restricted API permissions on Binance for added security.
+              </AlertDescription>
+            </Alert>
+            <div className="space-y-2">
+              <Label htmlFor="apiKey">API Key</Label>
+              <Input
+                id="apiKey"
+                name="apiKey"
+                type="password"
+                placeholder="Enter your Binance API Key"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="secretKey">Secret Key</Label>
+              <Input
+                id="secretKey"
+                name="secretKey"
+                type="password"
+                placeholder="Enter your Binance Secret Key"
+                required
+              />
+            </div>
+          </CardContent>
+          <CardFooter className="flex justify-end">
+            <SubmitButton />
+          </CardFooter>
+        </form>
+      </Card>
     </div>
   );
 }

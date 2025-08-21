@@ -6,16 +6,16 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
-import { Bell } from 'lucide-react';
+import { Bell, Settings } from 'lucide-react';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 
 function getTitleFromPathname(pathname: string) {
-    if (pathname === '/') return 'Dashboard';
+    if (pathname.startsWith('/dashboard')) return 'Dashboard';
     if (pathname.startsWith('/signals')) return 'Trading Signals';
     if (pathname.startsWith('/performance')) return 'Model Performance';
     if (pathname.startsWith('/alerts')) return 'Alerts';
-    if (pathname.startsWith('/settings')) return 'Settings';
-    return 'Dashboard';
+    return 'ApexTraderAI';
 }
 
 export function AppHeader() {
@@ -33,6 +33,12 @@ export function AppHeader() {
         <Button variant="ghost" size="icon" className="rounded-full">
           <Bell className="h-5 w-5" />
           <span className="sr-only">Toggle notifications</span>
+        </Button>
+         <Button asChild variant="outline" size="icon" className="rounded-full">
+           <Link href="/">
+              <Settings className="h-5 w-5" />
+              <span className="sr-only">Settings</span>
+           </Link>
         </Button>
       </div>
     </header>

@@ -58,7 +58,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     }
     
     // In a real app, you would encrypt these keys and store them securely.
-    // Since we've removed user accounts, we'll store them in a general document.
+    // We'll store them in a general document.
     // This is NOT secure for a production application.
     try {
         await getAdminDb().collection('settings').doc('apiKeys').set({
@@ -66,7 +66,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
             binanceSecretKey: secretKey,
         }, { merge: true });
         
-        revalidatePath('/settings');
+        revalidatePath('/dashboard');
         return { success: 'API keys saved successfully!' };
 
     } catch (error) {
