@@ -16,8 +16,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Bell, LifeBuoy, LogOut, Settings, User } from 'lucide-react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { signOut as firebaseSignOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase';
+import { signOut as serverSignOut } from '@/app/actions';
 
 function getTitleFromPathname(pathname: string) {
     if (pathname === '/') return 'Dashboard';
@@ -32,7 +35,14 @@ function getTitleFromPathname(pathname: string) {
 export function AppHeader() {
   const { isMobile } = useSidebar();
   const pathname = usePathname();
+  const router = useRouter();
   const title = getTitleFromPathname(pathname);
+
+  const handleSignOut = async () => {
+    await firebaseSignOut(auth);
+    await serverSignOut();
+    router.push('/login');
+  };
 
   return (
     <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
@@ -79,7 +89,7 @@ export function AppHeader() {
               <span>Support</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
               <span>Log out</span>
             </DropdownMenuItem>

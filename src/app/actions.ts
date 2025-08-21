@@ -60,7 +60,7 @@ export async function signUp(prevState: any, formData: FormData) {
             password,
             displayName: name,
         });
-        return redirect('/login');
+        return redirect('/login?message=Account created successfully. Please sign in.');
     } catch (error: any) {
         console.error(error);
         if (error.code === 'auth/email-already-exists') {
@@ -71,12 +71,13 @@ export async function signUp(prevState: any, formData: FormData) {
 }
 
 
-export async function signIn(prevState: any, formData: FormData) {
+export async function signIn(idToken: string) {
     // This is a placeholder for the actual sign-in logic.
-    console.log('Signing in with:', {
-        email: formData.get('email'),
-    });
-    // For demonstration, we'll just redirect to the dashboard on success.
-    return redirect('/');
+    // In a real app, you would verify the idToken and create a session cookie.
+    console.log('ID Token received, would create session here.');
 }
 
+export async function signOut() {
+    // This is a placeholder for the actual sign-out logic.
+    console.log('Signing out');
+}
