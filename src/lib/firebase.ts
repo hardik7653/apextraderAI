@@ -1,3 +1,4 @@
+
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
@@ -15,14 +16,25 @@ const firebaseConfig = {
 
 // Initialize Firebase
 let app: FirebaseApp;
-if (getApps().length === 0) {
+if (!getApps().length) {
     app = initializeApp(firebaseConfig);
 } else {
     app = getApp();
 }
 
-const getFirebaseAuth = () => getAuth(app);
-const getFirebaseDb = () => getFirestore(app);
+const getFirebaseAuth = (): Auth => {
+    // This function can be called on the client, so we need to ensure config is present.
+    if (!firebaseConfig.apiKey) {
+        throw new Error('Firebase client configuration not found. Make sure NEXT_PUBLIC_FIREBASE_ environment variables are set.');
+    }
+    return getAuth(app);
+}
+const getFirebaseDb = (): Firestore => {
+    if (!firebaseConfig.apiKey) {
+        throw new Error('Firebase client configuration not found. Make sure NEXT_PUBLIC_FIREBASE_ environment variables are set.');
+    }
+    return getFirestore(app);
+}
 
 
 export { app, getFirebaseAuth, getFirebaseDb };

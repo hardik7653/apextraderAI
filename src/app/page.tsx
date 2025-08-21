@@ -9,10 +9,8 @@ import { TradingSignalGenerator } from '@/components/dashboard/trading-signal-ge
 import { RecentSignals } from '@/components/dashboard/recent-signals';
 import { Coins, Bot, Wallet, BarChart } from 'lucide-react';
 import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
-import { useUser } from '@/hooks/use-user';
 
 export default function DashboardPage() {
-  const { user } = useUser();
   const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
   const [portfolioValue, setPortfolioValue] = useState(0);
   const [todaysPL, setTodaysPL] = useState(0);
@@ -45,7 +43,7 @@ export default function DashboardPage() {
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
-      <h2 className="text-2xl font-bold">Welcome, {user?.displayName || 'Trader'}!</h2>
+      <h2 className="text-2xl font-bold">Welcome, Trader!</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Portfolio Value"

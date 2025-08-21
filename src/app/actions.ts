@@ -9,9 +9,7 @@ import {
   generateTradingSignal,
   TradingSignalInput,
 } from '@/ai/flows/trading-signal-generation';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase-admin';
-import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 
 export async function getModelPerformance() {
@@ -51,63 +49,19 @@ export async function getTradingSignal(
   }
 }
 
-export async function signUp(prevState: any, formData: FormData) {
-    const name = formData.get('name') as string;
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-
-    try {
-        await getAdminAuth().createUser({
-            email,
-            password,
-            displayName: name,
-        });
-        return redirect('/login?message=Account created successfully. Please sign in.');
-    } catch (error: any) {
-        console.error(error);
-        if (error.code === 'auth/email-already-exists') {
-            return { error: 'An account with this email already exists.' };
-        }
-        return { error: 'An unexpected error occurred. Please try again.' };
-    }
-}
-
-
-export async function signIn(idToken: string) {
-    const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
-    const sessionCookie = await getAdminAuth().createSessionCookie(idToken, { expiresIn });
-    cookies().set('session', sessionCookie, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: expiresIn,
-        path: '/',
-    });
-    // This function will now be called from the client, so redirect happens there.
-}
-
-export async function signOut() {
-    cookies().delete('session');
-    // This function will now be called from the client, so redirect happens there.
-}
-
 export async function saveApiKeys(prevState: any, formData: FormData) {
-    const session = cookies().get('session')?.value;
-    if (!session) {
-        return { error: 'You must be logged in to save API keys.' };
+    const apiKey = formData.get('apiKey') as string;
+    const secretKey = formData.get('secretKey') as string;
+
+    if (!apiKey || !secretKey) {
+        return { error: 'Both API Key and Secret Key are required.' };
     }
-
+    
+    // In a real app, you would encrypt these keys and store them securely.
+    // Since we've removed user accounts, we'll store them in a general document.
+    // This is NOT secure for a production application.
     try {
-        const decodedToken = await getAdminAuth().verifySessionCookie(session, true);
-        const uid = decodedToken.uid;
-
-        const apiKey = formData.get('apiKey') as string;
-        const secretKey = formData.get('secretKey') as string;
-
-        if (!apiKey || !secretKey) {
-            return { error: 'Both API Key and Secret Key are required.' };
-        }
-
-        await getAdminDb().collection('users').doc(uid).set({
+        await getAdminDb().collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
         }, { merge: true });
