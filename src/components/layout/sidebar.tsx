@@ -17,32 +17,38 @@ import {
   Bell,
   Settings,
 } from 'lucide-react';
-
-const menuItems = [
-  {
-    href: '#',
-    icon: LayoutDashboard,
-    label: 'Dashboard',
-    isActive: true,
-  },
-  {
-    href: '#',
-    icon: Signal,
-    label: 'Trading Signals',
-  },
-  {
-    href: '#',
-    icon: BrainCircuit,
-    label: 'Model Performance',
-  },
-  {
-    href: '#',
-    icon: Bell,
-    label: 'Alerts',
-  },
-];
+import { usePathname } from 'next/navigation';
 
 export function AppSidebar() {
+  const pathname = usePathname();
+
+  const menuItems = [
+    {
+      href: '/',
+      icon: LayoutDashboard,
+      label: 'Dashboard',
+      isActive: pathname === '/',
+    },
+    {
+      href: '/signals',
+      icon: Signal,
+      label: 'Trading Signals',
+      isActive: pathname === '/signals',
+    },
+    {
+      href: '/performance',
+      icon: BrainCircuit,
+      label: 'Model Performance',
+      isActive: pathname === '/performance',
+    },
+    {
+      href: '/alerts',
+      icon: Bell,
+      label: 'Alerts',
+      isActive: pathname === '/alerts',
+    },
+  ];
+
   return (
     <Sidebar variant="sidebar" collapsible="icon">
       <SidebarHeader>
