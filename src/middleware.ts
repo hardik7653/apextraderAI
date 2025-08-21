@@ -1,8 +1,7 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
-import { getAdminAuth } from './lib/firebase-admin';
-import { User, getAuth } from 'firebase/auth';
-import { getFirebaseAuth } from './lib/firebase';
+import { auth as getAdminAuth } from './lib/firebase-admin';
+import { User } from 'firebase/auth';
 
 async function getAuthenticatedUser(request: NextRequest): Promise<User | null> {
     const session = request.cookies.get('session')?.value;
@@ -10,7 +9,7 @@ async function getAuthenticatedUser(request: NextRequest): Promise<User | null> 
         return null;
     }
     try {
-        const decodedIdToken = await getAdminAuth().verifySessionCookie(session, true);
+        const decodedIdToken = await getAdminAuth.verifySessionCookie(session, true);
         const user: User = {
             ...decodedIdToken,
             emailVerified: decodedIdToken.email_verified,
