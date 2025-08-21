@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { auth as getAdminAuth } from './lib/firebase-admin';
 import { User } from 'firebase/auth';
 
+// This forces the middleware to run on the Node.js runtime instead of the Edge runtime.
+export const runtime = 'nodejs';
+
 async function getAuthenticatedUser(request: NextRequest): Promise<User | null> {
     const session = request.cookies.get('session')?.value;
     if (!session) {
