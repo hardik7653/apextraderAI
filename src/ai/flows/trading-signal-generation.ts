@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -42,8 +43,7 @@ User Preferences:
 
 Based on this information, provide a trading signal (BUY, SELL, or HOLD), the reason behind the signal, and a confidence level (0-1).
 
-Format your response as a JSON object conforming to the schema:
-${TradingSignalOutputSchema.description}`,
+Format your response as a JSON object.`,
 });
 
 const tradingSignalFlow = ai.defineFlow(

@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
   Card,
@@ -14,10 +15,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { getTradingSignal } from '@/app/actions';
-import { useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Lightbulb } from 'lucide-react';
+import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
 
 const initialState = {
   signal: null,
@@ -35,7 +36,11 @@ function SubmitButton() {
   );
 }
 
-export function TradingSignalGenerator() {
+interface TradingSignalGeneratorProps {
+  onNewSignal: (signal: TradingSignalOutput) => void;
+}
+
+export function TradingSignalGenerator({ onNewSignal }: TradingSignalGeneratorProps) {
   const [state, formAction] = useActionState(getTradingSignal, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,7 +53,10 @@ export function TradingSignalGenerator() {
         description: state.error,
       });
     }
-  }, [state, toast]);
+    if (state?.signal && state.reason && state.confidence) {
+      onNewSignal(state as TradingSignalOutput);
+    }
+  }, [state, toast, onNewSignal]);
 
   const getBadgeVariant = (signal: string | null) => {
     if (signal?.toUpperCase() === 'BUY') return 'default';
