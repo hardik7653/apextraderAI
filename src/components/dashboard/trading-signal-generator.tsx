@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import {
   Card,
   CardContent,
@@ -35,7 +36,7 @@ function SubmitButton() {
 }
 
 export function TradingSignalGenerator() {
-  const [state, formAction] = useFormState(getTradingSignal, initialState);
+  const [state, formAction] = useActionState(getTradingSignal, initialState);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
