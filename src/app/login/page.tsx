@@ -19,7 +19,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { getFirebaseAuth } from '@/lib/firebase';
 import { signIn as createSession } from '@/app/actions';
 
 
@@ -37,6 +37,7 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
+      const auth = getFirebaseAuth();
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const idToken = await userCredential.user.getIdToken();
       await createSession(idToken); // Create session cookie on the server

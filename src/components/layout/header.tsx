@@ -19,7 +19,7 @@ import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { signOut as firebaseSignOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { getFirebaseAuth } from '@/lib/firebase';
 import { signOut as serverSignOut } from '@/app/actions';
 
 function getTitleFromPathname(pathname: string) {
@@ -39,6 +39,7 @@ export function AppHeader() {
   const title = getTitleFromPathname(pathname);
 
   const handleSignOut = async () => {
+    const auth = getFirebaseAuth();
     await firebaseSignOut(auth);
     await serverSignOut();
     router.push('/login');
