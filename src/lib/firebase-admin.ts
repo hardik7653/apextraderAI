@@ -3,21 +3,26 @@ import * as admin from 'firebase-admin';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
-if (!admin.apps.length) {
-  try {
-    admin.initializeApp();
-  } catch (error) {
-    console.error('Firebase admin initialization error', error);
+let app: admin.App;
+
+function getFirebaseAdminApp() {
+  if (app) {
+    return app;
   }
+  
+  if (admin.apps.length > 0) {
+    app = admin.app();
+    return app;
+  }
+
+  app = admin.initializeApp();
+  return app;
 }
 
-function getAdminAuth(): Auth {
-    return admin.auth();
+export function getAdminAuth(): Auth {
+  return getFirebaseAdminApp().auth();
 }
 
-function getAdminDb(): Firestore {
-    return admin.firestore();
+export function getAdminDb(): Firestore {
+  return getFirebaseAdminApp().firestore();
 }
-
-export const auth = getAdminAuth();
-export const db = getAdminDb();

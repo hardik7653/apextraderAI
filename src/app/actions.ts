@@ -9,7 +9,7 @@ import {
   generateTradingSignal,
   TradingSignalInput,
 } from '@/ai/flows/trading-signal-generation';
-import { auth } from '@/lib/firebase-admin';
+import { getAdminAuth } from '@/lib/firebase-admin';
 import { redirect } from 'next/navigation';
 
 export async function getModelPerformance() {
@@ -53,6 +53,7 @@ export async function signUp(prevState: any, formData: FormData) {
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
+    const auth = getAdminAuth();
 
     try {
         await auth.createUser({
