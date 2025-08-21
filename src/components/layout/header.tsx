@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -16,12 +17,15 @@ import { Button } from '@/components/ui/button';
 import { Bell, LifeBuoy, LogOut, Settings, User } from 'lucide-react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 
 function getTitleFromPathname(pathname: string) {
     if (pathname === '/') return 'Dashboard';
     if (pathname.startsWith('/signals')) return 'Trading Signals';
     if (pathname.startsWith('/performance')) return 'Model Performance';
     if (pathname.startsWith('/alerts')) return 'Alerts';
+    if (pathname.startsWith('/profile')) return 'Profile';
+    if (pathname.startsWith('/settings')) return 'Settings';
     return 'Dashboard';
 }
 
@@ -58,13 +62,17 @@ export function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <User className="mr-2 h-4 w-4" />
-              <span>Profile</span>
+            <DropdownMenuItem asChild>
+              <Link href="/profile">
+                <User className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Settings className="mr-2 h-4 w-4" />
-              <span>Settings</span>
+            <DropdownMenuItem asChild>
+              <Link href="/settings">
+                <Settings className="mr-2 h-4 w-4" />
+                <span>Settings</span>
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem>
               <LifeBuoy className="mr-2 h-4 w-4" />

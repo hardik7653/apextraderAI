@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -78,7 +79,7 @@ export function AppSidebar() {
       <SidebarFooter className="p-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton href="#" tooltip="Settings">
+            <SidebarMenuButton href="/settings" tooltip="Settings" isActive={pathname === '/settings'}>
               <Settings />
               <span>Settings</span>
             </SidebarMenuButton>
