@@ -12,6 +12,8 @@ import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
 import { getAccountData } from '@/app/actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
 interface AccountData {
     portfolioValue: number;
@@ -24,44 +26,40 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-   useEffect(() => {
-    async function fetchData() {
-        try {
-            setLoading(true);
-            const data = await getAccountData();
-            if (data.error) {
-                setError(data.error);
-                setAccountData(null);
-            } else {
-                setAccountData({
-                    portfolioValue: data.portfolioValue || 0,
-                    todaysPL: data.todaysPL || 0,
-                });
-                setError(null);
-            }
-        } catch (e) {
-            console.error(e);
-            setError('An unexpected error occurred while fetching your account data.');
+   const fetchData = useCallback(async () => {
+    try {
+        setLoading(true);
+        setError(null);
+        const data = await getAccountData();
+        if (data.error) {
+            setError(data.error);
             setAccountData(null);
-        } finally {
-            setLoading(false);
+        } else {
+            setAccountData({
+                portfolioValue: data.portfolioValue || 0,
+                todaysPL: data.todaysPL || 0,
+            });
+            setError(null);
         }
+    } catch (e: any) {
+        console.error(e);
+        setError(e.message || 'An unexpected error occurred while fetching your account data.');
+        setAccountData(null);
+    } finally {
+        setLoading(false);
     }
-    fetchData();
   }, []);
+
+   useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleNewSignal = useCallback((newSignal: TradingSignalOutput) => {
     setSignals((prevSignals) => [
-        {...newSignal, asset: 'BTC/USD', time: 'Just now'}, 
+        {...newSignal, asset: 'BTC/USD', time: 'Just now'},
         ...prevSignals
     ]);
   }, []);
-
-  const portfolioValue = accountData?.portfolioValue ?? 0;
-  const todaysPL = accountData?.todaysPL ?? 0;
-
-  const portfolioChange = 1.5; // Mock change
-  const plChange = todaysPL > 0 ? 2.1 : -0.5; // Mock change
 
   if (loading) {
       return (
@@ -87,17 +85,28 @@ export default function DashboardPage() {
 
   if (error) {
       return (
-          <div className="p-4 sm:p-6 md:p-8">
-               <Alert variant="destructive">
+          <div className="p-4 sm:p-6 md:p-8 flex flex-col items-center justify-center min-h-[calc(100vh-8rem)]">
+               <Alert variant="destructive" className="max-w-lg">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Connection Error</AlertTitle>
                   <AlertDescription>
-                    {error}
+                    <p className='mb-4'>{error}</p>
+                    <div className='flex gap-2'>
+                        <Button onClick={fetchData}>Retry Connection</Button>
+                         <Button asChild variant="secondary">
+                           <Link href="/">Reconfigure API Keys</Link>
+                        </Button>
+                    </div>
                   </AlertDescription>
                 </Alert>
           </div>
       )
   }
+
+  const portfolioValue = accountData?.portfolioValue ?? 0;
+  const todaysPL = accountData?.todaysPL ?? 0;
+  const portfolioChange = portfolioValue !== 0 ? (todaysPL / portfolioValue) * 100 : 0;
+  const plChange = todaysPL > 0 ? 2.1 : -0.5; // Mock change
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
@@ -115,7 +124,7 @@ export default function DashboardPage() {
           value={`$${todaysPL.toFixed(2)}`}
           change={`${plChange.toFixed(2)}%`}
           icon={BarChart}
-          changeColor={plChange >= 0 ? 'text-green-500' : 'text-red-500'}
+          changeColor={todaysPL >= 0 ? 'text-green-500' : 'text-red-500'}
         />
         <StatCard
           title="Active Bots"

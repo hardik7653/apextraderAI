@@ -58,43 +58,40 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
         return { error: 'Both API Key and Secret Key are required.' };
     }
     
-    // In a real app, you would encrypt these keys and store them securely.
-    // We'll store them in a general document.
-    // This is NOT secure for a production application.
     try {
         await getAdminDb().collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
-        }, { merge: true });
+        });
         
         revalidatePath('/dashboard');
         return { success: 'API keys saved successfully! Redirecting...' };
 
     } catch (error) {
-        console.error(error);
+        console.error("Error saving API keys to Firestore: ", error);
         return { error: 'An unexpected error occurred while saving the keys.' };
     }
 }
 
 export async function getAccountData() {
-    const binance = await getBinanceClient();
-    if (!binance) {
-        return { error: 'Binance client not initialized. Check API keys.' };
-    }
-
     try {
+        const binance = await getBinanceClient();
+        if (!binance) {
+            // This case might happen if keys are not set at all.
+            return { error: 'Binance client not initialized. Please configure your API keys.' };
+        }
+
         const info = await binance.account();
+        
         if (!info || info.code) {
-             console.error('Binance API Error:', info);
+             console.error('Binance API Error in getAccountData:', info);
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions.` };
         }
         
         const portfolioValue = info.balances.reduce((total: number, asset: any) => {
-            const assetValue = parseFloat(asset.free) + parseFloat(asset.locked);
-            // This is a simplification. For real value, you'd need to convert non-USDT assets to a USDT value.
-            // We'll treat all balances as if they are in USDT for this example.
             if (asset.asset === 'USDT') {
-                return total + assetValue;
+                 const assetValue = parseFloat(asset.free) + parseFloat(asset.locked);
+                 return total + assetValue;
             }
              // For simplicity, we are not converting other assets to USDT value.
              // A full implementation would fetch the current price for each asset and multiply.
@@ -111,8 +108,8 @@ export async function getAccountData() {
             error: null,
         };
 
-    } catch (error) {
-        console.error("Error fetching Binance account data:", error);
-        return { error: 'Failed to fetch account data from Binance. Please check your API keys and permissions.' };
+    } catch (error: any) {
+        console.error("Error fetching Binance account data in action:", error);
+        return { error: `Failed to fetch account data from Binance. ${error.message}` };
     }
 }

@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { KeyRound, AlertCircle, Loader } from 'lucide-react';
+import { KeyRound, AlertCircle, Loader, CheckCircle } from 'lucide-react';
 import { saveApiKeys } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -56,10 +56,13 @@ export default function SettingsPage() {
     }
     if (state?.success) {
       toast({
+        variant: 'default',
+        className: 'bg-green-100 border-green-500 text-green-700',
         title: 'Success',
         description: state.success,
       });
-      router.push('/dashboard');
+      // Redirect to dashboard on successful save
+      setTimeout(() => router.push('/dashboard'), 1500);
     }
   }, [state, toast, router]);
 
@@ -71,7 +74,7 @@ export default function SettingsPage() {
             <KeyRound /> Configure Binance API Keys
           </CardTitle>
           <CardDescription>
-            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio. Your keys are stored securely and are not shared.
+            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio.
           </CardDescription>
         </CardHeader>
         <form action={formAction}>
@@ -113,8 +116,8 @@ export default function SettingsPage() {
                 </Alert>
             )}
             {state?.success && (
-                <Alert variant="default" className='border-green-500 text-green-700'>
-                    <AlertCircle className="h-4 w-4" />
+                <Alert variant="default" className='border-green-500 text-green-700 dark:bg-green-900/20 dark:text-green-400 dark:border-green-600'>
+                    <CheckCircle className="h-4 w-4 text-green-500" />
                     <AlertTitle>Success</AlertTitle>
                     <AlertDescription>
                         {state.success}
