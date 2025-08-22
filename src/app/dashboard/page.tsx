@@ -18,7 +18,6 @@ import { PortfolioAnalyzer } from '@/components/dashboard/portfolio-analyzer';
 
 interface AccountData {
     portfolioValue: number;
-    todaysPL: number;
     balances: any[];
     error: string | null;
 }
@@ -26,6 +25,7 @@ interface AccountData {
 export default function DashboardPage() {
   const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
   const [accountData, setAccountData] = useState<AccountData | null>(null);
+  const [todaysPL, setTodaysPL] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,27 +33,30 @@ export default function DashboardPage() {
     try {
         setLoading(true);
         setError(null);
+        setTodaysPL(null); // Reset on each fetch
         const data = await getAccountData();
-        const env = await getBinanceEnvironment();
 
         if (data.error) {
             setError(data.error);
             setAccountData(null);
         } else {
-             // Calculate portfolio value from USDT balance for simplicity
             const usdtBalance = data.balances.find((asset: any) => asset.asset === 'USDT');
             const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
             
-            // Mock Today's P/L on the client to avoid hydration mismatch
-            const todaysPL = env === 'testnet' ? (Math.random() - 0.2) * (portfolioValue * 0.01) : 0;
-
             setAccountData({
                 portfolioValue,
-                todaysPL,
                 balances: data.balances || [],
                 error: null,
             });
             setError(null);
+
+            // Client-side only calculation after data is set
+            const env = await getBinanceEnvironment();
+            if (env === 'testnet') {
+                setTodaysPL((Math.random() - 0.2) * (portfolioValue * 0.01));
+            } else {
+                setTodaysPL(0);
+            }
         }
     } catch (e: any) {
         console.error(e);
@@ -123,9 +126,9 @@ export default function DashboardPage() {
   }
 
   const portfolioValue = accountData?.portfolioValue ?? 0;
-  const todaysPL = accountData?.todaysPL ?? 0;
-  const portfolioChange = portfolioValue > 0 ? (todaysPL / portfolioValue) * 100 : 0;
-  const plChange = todaysPL > 0 ? 2.1 : -0.5; // Mock change
+  const finalTodaysPL = todaysPL ?? 0;
+  const portfolioChange = portfolioValue > 0 ? (finalTodaysPL / portfolioValue) * 100 : 0;
+  const plChange = finalTodaysPL > 0 ? 2.1 : -0.5; // Mock change
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
@@ -140,10 +143,10 @@ export default function DashboardPage() {
         />
         <StatCard
           title="Today's P/L"
-          value={`$${todaysPL.toFixed(2)}`}
+          value={`$${finalTodaysPL.toFixed(2)}`}
           change={`${plChange.toFixed(2)}%`}
           icon={BarChart}
-          changeColor={todaysPL >= 0 ? 'text-green-500' : 'text-red-500'}
+          changeColor={finalTodaysPL >= 0 ? 'text-green-500' : 'text-red-500'}
         />
         <StatCard
           title="Active Bots"
