@@ -11,6 +11,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useEffect, useState } from 'react';
+import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
 
 // Augmented signal type to include fields that are not in TradingSignalOutput
 interface DisplaySignal {
@@ -21,68 +22,42 @@ interface DisplaySignal {
     reason: string;
 }
 
-const initialSignals: DisplaySignal[] = [
-  {
-    asset: 'BTC/USD',
-    signal: 'BUY',
-    confidence: 0.925,
-    time: '2 minutes ago',
-    reason: 'Strong upward trend and volume spike.',
-  },
-  {
-    asset: 'ETH/USD',
-    signal: 'HOLD',
-    confidence: 0.781,
-    time: '15 minutes ago',
-    reason: 'Market is consolidating, no clear direction.',
-  },
-  {
-    asset: 'SOL/USD',
-    signal: 'SELL',
-    confidence: 0.853,
-    time: '45 minutes ago',
-    reason: 'Reached resistance level with bearish divergence on RSI.',
-  },
-  {
-    asset: 'DOGE/USD',
-    signal: 'BUY',
-    confidence: 0.889,
-    time: '1 hour ago',
-    reason: 'Breakout from a bullish pennant pattern.',
-  },
-  {
-    asset: 'ADA/USD',
-    signal: 'HOLD',
-    confidence: 0.652,
-    time: '3 hours ago',
-    reason: 'Low volatility and trading within a narrow range.',
-  },
-];
-
 const getBadgeVariant = (signal: string) => {
   if (signal === 'BUY') return 'default';
   if (signal === 'SELL') return 'destructive';
   return 'secondary';
 };
 
-export function RecentSignals({ signals: newSignals }: { signals: (DisplaySignal | {confidence: number | null})[]}) {
+export function RecentSignals({ signals: newSignals }: { signals: TradingSignalOutput[]}) {
   const [allSignals, setAllSignals] = useState<DisplaySignal[]>([]);
 
   useEffect(() => {
-    const storedSignalsRaw = localStorage.getItem('apex-trader-signals');
-    const storedSignals = storedSignalsRaw ? JSON.parse(storedSignalsRaw) : initialSignals;
-    setAllSignals(storedSignals);
+    try {
+      const storedSignalsRaw = localStorage.getItem('apex-trader-signals');
+      const storedSignals = storedSignalsRaw ? JSON.parse(storedSignalsRaw) : [];
+      setAllSignals(storedSignals);
+    } catch (error) {
+      console.error("Could not parse signals from localStorage", error);
+      setAllSignals([]);
+    }
   }, []);
 
   useEffect(() => {
-    // This is a bit of a hack to merge the initial state with the new signals
-    // and also filter out any bad data.
-    const signals = [...newSignals, ...allSignals].filter(s => s.signal && s.confidence);
-    const uniqueSignals = signals.filter((s, i, a) => i === a.findIndex(s2 => s2.reason === s.reason));
-
-    setAllSignals(uniqueSignals as DisplaySignal[]);
-    localStorage.setItem('apex-trader-signals', JSON.stringify(uniqueSignals));
-
+    if (newSignals.length > 0) {
+        setAllSignals((prevSignals) => {
+            const combined = [...newSignals, ...prevSignals];
+            // Remove duplicates based on the 'reason' which is unique enough for this context
+            const uniqueSignals = combined.filter((s, i, a) => 
+                i === a.findIndex(s2 => s2.reason === s.reason)
+            );
+             try {
+                localStorage.setItem('apex-trader-signals', JSON.stringify(uniqueSignals));
+            } catch (error) {
+                console.error("Could not save signals to localStorage", error);
+            }
+            return uniqueSignals as DisplaySignal[];
+        });
+    }
   }, [newSignals]);
 
 
@@ -102,7 +77,7 @@ export function RecentSignals({ signals: newSignals }: { signals: (DisplaySignal
             </TableRow>
           </TableHeader>
           <TableBody>
-            {allSignals.map((s, i) => (
+            {allSignals.length > 0 ? allSignals.map((s, i) => (
               <TableRow key={`${s.asset}-${i}`}>
                 <TableCell className="font-medium">{s.asset}</TableCell>
                 <TableCell>
@@ -111,7 +86,13 @@ export function RecentSignals({ signals: newSignals }: { signals: (DisplaySignal
                 <TableCell className="text-right">{(s.confidence * 100).toFixed(1)}%</TableCell>
                 <TableCell className="text-right">{s.time}</TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  No signals generated yet. Use the AI Trading Signal card to generate one.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </CardContent>

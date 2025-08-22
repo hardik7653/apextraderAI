@@ -18,10 +18,10 @@ import { PieChart, Lightbulb, TrendingUp, AlertTriangle, Loader2 } from 'lucide-
 import type { PortfolioAnalysisOutput } from '@/ai/flows/portfolio-analysis';
 
 const initialState: PortfolioAnalysisOutput & { error: string | null } = {
-  analysisSummary: null,
-  diversificationScore: null,
-  riskAssessment: null,
-  recommendations: null,
+  analysisSummary: '',
+  diversificationScore: 0,
+  riskAssessment: '',
+  recommendations: [],
   error: null,
 };
 
