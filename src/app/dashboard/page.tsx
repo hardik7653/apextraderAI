@@ -14,7 +14,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface AccountData {
     portfolioValue: number;
@@ -58,16 +57,20 @@ export default function DashboardPage() {
   }, [fetchData]);
 
   const handleNewSignal = useCallback((newSignal: TradingSignalOutput) => {
-    setSignals((prevSignals) => [
-        {...newSignal, asset: 'BTC/USD', time: 'Just now'},
-        ...prevSignals
-    ]);
+    // Augment the new signal with some client-side data for display
+    const displaySignal = {
+      ...newSignal,
+      asset: 'BTC/USD', // This could be parsed from the marketData input in a real app
+      time: new Date().toLocaleTimeString(),
+    };
+    setSignals((prevSignals) => [displaySignal, ...prevSignals]);
   }, []);
+
 
   if (loading) {
       return (
         <div className="p-4 sm:p-6 md:p-8 space-y-6">
-            <h2 className="text-2xl font-bold">Welcome, Trader!</h2>
+            <h2 className="text-2xl font-bold">Connecting to Binance...</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Skeleton className="h-32" />
                 <Skeleton className="h-32" />
