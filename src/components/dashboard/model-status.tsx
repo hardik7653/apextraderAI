@@ -22,7 +22,7 @@ export function ModelStatus() {
   );
   const [loading, setLoading] = useState(true);
 
-  async function fetchData() {
+  const fetchData = async () => {
     try {
       setLoading(true);
       const performanceData = await getModelPerformance();
@@ -42,7 +42,8 @@ export function ModelStatus() {
     } finally {
       setLoading(false);
     }
-  }
+  };
+
 
   useEffect(() => {
     fetchData();
@@ -56,8 +57,8 @@ export function ModelStatus() {
                 <BrainCircuit className="h-5 w-5" />
                 <span>AI Model Status</span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => fetchData()} disabled={loading}>
-                Refresh
+            <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+                {loading ? 'Refreshing...' : 'Refresh'}
             </Button>
         </CardTitle>
         <CardDescription>
@@ -65,7 +66,7 @@ export function ModelStatus() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loading ? (
+        {loading || !data ? (
           <>
             <div className="space-y-2">
               <Skeleton className="h-4 w-1/4" />
@@ -77,7 +78,7 @@ export function ModelStatus() {
             </div>
             <Skeleton className="h-10 w-full" />
           </>
-        ) : data ? (
+        ) : (
           <>
             <div>
               <div className="flex justify-between text-sm font-medium mb-1">
@@ -95,10 +96,6 @@ export function ModelStatus() {
             </div>
             <p className="text-sm text-muted-foreground">{data.summary}</p>
           </>
-        ) : (
-          <p className="text-sm text-destructive">
-            Could not load model performance data.
-          </p>
         )}
       </CardContent>
     </Card>
