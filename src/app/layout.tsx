@@ -1,12 +1,9 @@
-'use client';
+
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
-import { AppSidebar } from '@/components/layout/sidebar';
-import { AppHeader } from '@/components/layout/header';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import { usePathname } from 'next/navigation';
+import { AppBody } from './app-body';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -15,14 +12,14 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const showSidebarAndHeader = pathname !== '/';
-
   return (
     <html lang="en" suppressHydrationWarning>
-       <head>
+      <head>
         <title>ApexTraderAI</title>
-        <meta name="description" content="AI-Integrated Quantitative Trading Platform" />
+        <meta
+          name="description"
+          content="AI-Integrated Quantitative Trading Platform"
+        />
       </head>
       <body
         className={cn(
@@ -30,15 +27,7 @@ export default function RootLayout({
           inter.variable
         )}
       >
-        <SidebarProvider>
-          <div className="flex min-h-screen w-full">
-            {showSidebarAndHeader && <AppSidebar />}
-            <div className="flex flex-1 flex-col">
-              {showSidebarAndHeader && <AppHeader />}
-              <main className="flex-1 overflow-y-auto">{children}</main>
-            </div>
-          </div>
-        </SidebarProvider>
+        <AppBody>{children}</AppBody>
         <Toaster />
       </body>
     </html>
