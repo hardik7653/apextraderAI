@@ -161,3 +161,66 @@ export async function getChartData() {
         return { error: `Failed to fetch chart data from Binance. ${error.message || ''}` };
     }
 }
+
+
+export async function getAlerts() {
+    try {
+        const db = getAdminDb();
+        if (!db) {
+            console.error("Error: Firestore database is not initialized.");
+            return [];
+        }
+        const snapshot = await db.collection('alerts').orderBy('createdAt', 'desc').get();
+        if (snapshot.empty) {
+            return [];
+        }
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (error) {
+        console.error("Error fetching alerts from Firestore:", error);
+        return [];
+    }
+}
+
+export async function addAlert(prevState: any, formData: FormData) {
+    const asset = formData.get('asset') as string;
+    const condition = formData.get('condition') as string;
+    const target = formData.get('target') as string;
+
+    if (!asset || !condition || !target) {
+        return { error: 'All fields are required.' };
+    }
+
+    try {
+        const db = getAdminDb();
+        if (!db) {
+            return { error: 'Database connection failed.' };
+        }
+        await db.collection('alerts').add({
+            asset,
+            condition,
+            target: parseFloat(target),
+            status: 'Active',
+            createdAt: new Date(),
+        });
+        
+        revalidatePath('/alerts');
+        return { success: 'Alert created successfully.' };
+    } catch (error) {
+        console.error("Error adding alert to Firestore:", error);
+        return { error: 'Failed to create alert.' };
+    }
+}
+
+export async function deleteAlert(id: string) {
+    try {
+        const db = getAdminDb();
+        if (!db) {
+            console.error("Error: Firestore database is not initialized.");
+            return;
+        }
+        await db.collection('alerts').doc(id).delete();
+        revalidatePath('/alerts');
+    } catch (error) {
+        console.error("Error deleting alert from Firestore:", error);
+    }
+}
