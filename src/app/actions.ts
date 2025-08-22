@@ -118,12 +118,9 @@ export async function getAccountData() {
             return { error: 'Binance client not initialized. Please configure your API keys on the settings page.' };
         }
 
-        // The account() call is now made during initialization in getBinanceClient
-        // to validate keys. We can directly use it if it was successful.
         const info = await binance.account();
         
-        if (!info || info.code) {
-             // This case should ideally be caught during getBinanceClient initialization
+        if (info.code) {
              console.error('Binance API Error in getAccountData:', info);
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions for the selected environment.` };
         }
@@ -135,12 +132,9 @@ export async function getAccountData() {
             return total > 0.00000001; // Use a small epsilon to account for dust
         });
 
-        // A more realistic portfolio value might be USDT + other assets converted to USDT value
-        // This is a simplification. For a real app, you'd fetch tickers for all assets.
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
         const env = await getCurrentBinanceEnvironment();
-        // On testnet, P/L is often not meaningful, let's just show a random one.
         const todaysPL = env === 'testnet' ? (Math.random() - 0.2) * (portfolioValue * 0.01) : 0; // Replace with real P/L calculation if possible
 
         return {
@@ -163,10 +157,9 @@ export async function getChartData() {
         if (!binance) {
             return { error: 'Binance client not initialized. Please configure your API keys.' };
         }
-        // Fetch daily candlestick data for BTC/USDT for the last 30 days
         const ticks = await binance.candlesticks("BTCUSDT", "1d", null, { limit: 30 });
         
-        if (!ticks || ticks.code) {
+        if (ticks.code) {
             console.error('Binance API Error in getChartData:', ticks);
             return { error: `Binance API error: ${ticks.msg || 'Unknown error'}.` };
         }
@@ -250,11 +243,10 @@ export async function deleteAlert(id: string) {
     }
 }
 
-// Trading Actions
 export async function placeOrder(prevState: any, formData: FormData) {
     const symbol = formData.get('symbol') as string;
-    const side = formData.get('side') as string;
-    const type = formData.get('type') as string;
+    const side = formData.get('side') as 'BUY' | 'SELL';
+    const type = formData.get('type') as 'LIMIT' | 'MARKET';
     const quantity = formData.get('quantity') as string;
     const price = formData.get('price') as string | null;
 
@@ -269,13 +261,13 @@ export async function placeOrder(prevState: any, formData: FormData) {
         }
         
         let result;
-        if (type.toUpperCase() === 'MARKET') {
-            result = await binance.market(side.toLowerCase(), symbol, quantity);
-        } else if (type.toUpperCase() === 'LIMIT') {
+        const options: { type: 'LIMIT' | 'MARKET', [key: string]: any } = { type };
+
+        if (type === 'LIMIT') {
              if (!price) return { error: 'Price is required for limit orders.' };
-             result = await binance.order(side.toLowerCase(), symbol, quantity, price, {type: 'LIMIT'});
-        } else {
-            return { error: `Unsupported order type: ${type}` };
+             result = await binance.order(side.toLowerCase(), symbol, quantity, price, options);
+        } else { // MARKET
+             result = await binance.market(side.toLowerCase(), symbol, quantity);
         }
 
         if (result.code) {
@@ -284,7 +276,7 @@ export async function placeOrder(prevState: any, formData: FormData) {
         }
 
         revalidatePath('/trade');
-        revalidatePath('/dashboard'); // Also revalidate dashboard to update balance
+        revalidatePath('/dashboard'); 
         return { success: `Successfully placed ${side} ${type} order for ${quantity} ${symbol}.`, data: result };
         
     } catch (error: any) {
@@ -340,7 +332,7 @@ export async function cancelOrder(symbol: string, orderId: number) {
         }
         
         revalidatePath('/trade');
-        revalidatePath('/dashboard'); // Also revalidate dashboard to update balance
+        revalidatePath('/dashboard');
         return { success: `Order ${orderId} cancelled successfully.`, data: result };
     } catch (error: any) {
         console.error("Error cancelling order:", error.message);
