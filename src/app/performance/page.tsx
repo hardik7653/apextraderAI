@@ -1,3 +1,4 @@
+
 import { ModelStatus } from '@/components/dashboard/model-status';
 
 export default function PerformancePage() {
@@ -8,6 +9,7 @@ export default function PerformancePage() {
         Analyze the performance metrics of the AI trading model.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <ModelStatus />
         <ModelStatus />
       </div>
     </div>
