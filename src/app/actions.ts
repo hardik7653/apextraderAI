@@ -82,9 +82,10 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     
     try {
         const db = getAdminDb();
-        if (!db) {
-            console.error("Error: Firestore database is not initialized.");
-            return { error: 'The database is not connected. Please contact support.' };
+        // This is a more robust check to ensure the db object is valid.
+        if (!db || typeof db.collection !== 'function') {
+            console.error("Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
+            return { error: 'The backend database is not configured. Please contact support.' };
         }
         await db.collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
@@ -94,8 +95,8 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
         revalidatePath('/dashboard');
         return { success: 'API keys saved successfully! Redirecting...' };
 
-    } catch (error) {
-        console.error("Error saving API keys to Firestore: ", error);
+    } catch (error: any) {
+        console.error("Error saving API keys to Firestore: ", error.message);
         return { error: 'Failed to save keys to the database. Please check server logs.' };
     }
 }
