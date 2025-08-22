@@ -3,15 +3,13 @@ import * as admin from 'firebase-admin';
 import type { Auth } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 
-let app: admin.App | null = null;
 let db: Firestore | null = null;
 let auth: Auth | null = null;
 
 function initializeFirebaseAdmin() {
-  if (admin.apps.length) {
-    app = admin.app();
-    db = admin.firestore();
-    auth = admin.auth();
+  if (admin.apps.length > 0) {
+    if (!db) db = admin.firestore();
+    if (!auth) auth = admin.auth();
     return;
   }
 
@@ -34,26 +32,32 @@ function initializeFirebaseAdmin() {
       privateKey: serviceAccountKey.replace(/\\n/g, '\n'),
     });
 
-    app = admin.initializeApp({ credential });
+    admin.initializeApp({ credential });
     db = admin.firestore();
     auth = admin.auth();
     console.log('Firebase Admin SDK initialized successfully.');
 
   } catch (error: any) {
     console.error('Firebase Admin SDK initialization error:', error.message);
-    app = null;
     db = null;
     auth = null;
   }
 }
 
-// Initialize on first load in the server environment.
+// Initialize on first load.
 initializeFirebaseAdmin();
 
 export function getAdminDb(): Firestore | null {
+  if (!db) {
+    // Attempt to re-initialize if db is null, in case of cold start issues.
+    initializeFirebaseAdmin();
+  }
   return db;
 }
 
 export function getAdminAuth(): Auth | null {
+  if (!auth) {
+    initializeFirebaseAdmin();
+  }
   return auth;
 }

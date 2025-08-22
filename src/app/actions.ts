@@ -330,11 +330,19 @@ export async function cancelOrder(symbol: string, orderId: number) {
 
 
 export async function getBinanceEnvironment() {
+    const db = getAdminDb();
+    if (!db) {
+        return 'live'; // Default to live if DB not available
+    }
+
     try {
-        const env = await getCurrentBinanceEnvironment();
-        return env;
-    } catch (error) {
-        console.error("Error fetching Binance environment:", error);
-        return 'live'; // Default to live if there's an error
+        const doc = await db.collection('settings').doc('binance').get();
+        if (doc.exists && doc.data()?.environment) {
+            return doc.data()?.environment;
+        }
+        return 'live';
+    } catch(error) {
+        console.error("Could not fetch binance environment", error);
+        return 'live';
     }
 }
