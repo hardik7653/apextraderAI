@@ -122,21 +122,12 @@ export async function getAccountData() {
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions for the selected environment.` };
         }
         
-        const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
-        
         const nonZeroBalances = info.balances.filter((asset: any) => {
             const total = parseFloat(asset.free) + parseFloat(asset.locked);
             return total > 0.00000001; // Use a small epsilon to account for dust
         });
-
-        const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
-        const env = await getCurrentBinanceEnvironment();
-        const todaysPL = env === 'testnet' ? (Math.random() - 0.2) * (portfolioValue * 0.01) : 0; // Replace with real P/L calculation if possible
-
         return {
-            portfolioValue,
-            todaysPL,
             balances: nonZeroBalances,
             error: null,
         };

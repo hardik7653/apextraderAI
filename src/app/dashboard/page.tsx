@@ -9,7 +9,7 @@ import { TradingSignalGenerator } from '@/components/dashboard/trading-signal-ge
 import { RecentSignals } from '@/components/dashboard/recent-signals';
 import { Coins, Bot, Wallet, BarChart, AlertTriangle } from 'lucide-react';
 import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
-import { getAccountData } from '@/app/actions';
+import { getAccountData, getBinanceEnvironment } from '@/app/actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -34,13 +34,22 @@ export default function DashboardPage() {
         setLoading(true);
         setError(null);
         const data = await getAccountData();
+        const env = await getBinanceEnvironment();
+
         if (data.error) {
             setError(data.error);
             setAccountData(null);
         } else {
+             // Calculate portfolio value from USDT balance for simplicity
+            const usdtBalance = data.balances.find((asset: any) => asset.asset === 'USDT');
+            const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
+            
+            // Mock Today's P/L on the client to avoid hydration mismatch
+            const todaysPL = env === 'testnet' ? (Math.random() - 0.2) * (portfolioValue * 0.01) : 0;
+
             setAccountData({
-                portfolioValue: data.portfolioValue || 0,
-                todaysPL: data.todaysPL || 0,
+                portfolioValue,
+                todaysPL,
                 balances: data.balances || [],
                 error: null,
             });
