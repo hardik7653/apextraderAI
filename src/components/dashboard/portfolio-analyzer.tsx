@@ -11,8 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { getPortfolioAnalysis } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -31,14 +29,15 @@ function SubmitButton() {
   const { pending } = useFormStatus();
   return (
     <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? <> <Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</> : 'Analyze Portfolio'}
+      {pending ? <> <Loader2 className="mr-2 h-4 w-4 animate-spin" />Analyzing...</> : 'Analyze Live Portfolio'}
     </Button>
   );
 }
 
-export function PortfolioAnalyzer() {
+export function PortfolioAnalyzer({ balances }: { balances: any[] }) {
   const [state, formAction] = useActionState(getPortfolioAnalysis, initialState);
   const { toast } = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state?.error) {
@@ -49,30 +48,31 @@ export function PortfolioAnalyzer() {
       });
     }
   }, [state, toast]);
+  
+  // Create a simplified JSON string of balances for the form
+  const portfolioJson = JSON.stringify(balances.map(b => ({
+      asset: b.asset,
+      amount: parseFloat(b.free) + parseFloat(b.locked)
+  })));
 
   return (
     <Card>
-      <form action={formAction}>
+      <form action={formAction} ref={formRef}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <PieChart className="h-5 w-5" />
             <span>AI Portfolio Analyzer</span>
           </CardTitle>
           <CardDescription>
-            Get AI-driven insights into your asset allocation and risk.
+            Get AI-driven insights into your live asset allocation and risk from Binance.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label htmlFor="portfolio">Your Portfolio (JSON)</Label>
-            <Textarea
-              id="portfolio"
-              name="portfolio"
-              placeholder='e.g., [{"asset": "BTC", "amount": 0.5}, ...]'
-              rows={4}
-              defaultValue='[{"asset": "BTC", "amount": 0.5, "value_usd": 34250}, {"asset": "ETH", "amount": 10, "value_usd": 34000}, {"asset": "SOL", "amount": 150, "value_usd": 22500}, {"asset": "USDT", "amount": 25000, "value_usd": 25000}]'
-            />
-          </div>
+            {/* Hidden input to pass portfolio data to the server action */}
+            <input type="hidden" name="portfolio" value={portfolioJson} />
+            <p className="text-sm text-muted-foreground">
+                Click the button below to analyze your current portfolio of {balances.length} assets directly from your connected Binance account.
+            </p>
         </CardContent>
         <CardFooter className="flex-col items-start gap-4">
           <SubmitButton />

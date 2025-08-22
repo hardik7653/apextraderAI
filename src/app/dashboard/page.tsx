@@ -20,6 +20,7 @@ interface AccountData {
     portfolioValue: number;
     todaysPL: number;
     balances: any[];
+    error: string | null;
 }
 
 export default function DashboardPage() {
@@ -41,6 +42,7 @@ export default function DashboardPage() {
                 portfolioValue: data.portfolioValue || 0,
                 todaysPL: data.todaysPL || 0,
                 balances: data.balances || [],
+                error: null,
             });
             setError(null);
         }
@@ -156,7 +158,7 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-col gap-6">
           <ModelStatus />
-          <PortfolioAnalyzer />
+          {accountData?.balances && <PortfolioAnalyzer balances={accountData.balances} />}
         </div>
       </div>
 
