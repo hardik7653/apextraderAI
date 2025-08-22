@@ -60,8 +60,6 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     
     try {
         const db = getAdminDb();
-        // The getAdminDb() will now throw an error if not initialized,
-        // which will be caught by the catch block, so this check is redundant but safe.
         if (!db) {
             console.error("Error: Firestore database is not initialized.");
             return { error: 'The database is not connected. Please contact support.' };
@@ -84,7 +82,6 @@ export async function getAccountData() {
     try {
         const binance = await getBinanceClient();
         if (!binance) {
-            // This case might happen if keys are not set at all.
             return { error: 'Binance client not initialized. Please configure your API keys.' };
         }
 
@@ -98,7 +95,6 @@ export async function getAccountData() {
         const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
-        // P/L is complex and requires historical data. We will mock this for now.
         const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
 
         return {
@@ -111,5 +107,35 @@ export async function getAccountData() {
     } catch (error: any) {
         console.error("Error fetching Binance account data in action:", error);
         return { error: `Failed to fetch account data from Binance. ${error.message || 'Please check your API keys and permissions.'}` };
+    }
+}
+
+
+export async function getChartData() {
+    try {
+        const binance = await getBinanceClient();
+        if (!binance) {
+            return { error: 'Binance client not initialized. Please configure your API keys.' };
+        }
+        // Fetch daily candlestick data for BTC/USDT for the last 30 days
+        const ticks = await binance.candlesticks("BTCUSDT", "1d", null, { limit: 30 });
+        
+        if (!ticks || ticks.code) {
+            console.error('Binance API Error in getChartData:', ticks);
+            return { error: `Binance API error: ${ticks.msg || 'Unknown error'}.` };
+        }
+        
+        const formattedData = ticks.map((tick: any) => {
+            let [time, open, high, low, close, volume, closeTime, assetVolume, trades, buyBaseVolume, buyAssetVolume, ignored] = tick;
+            return {
+                date: new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                price: parseFloat(close)
+            };
+        });
+
+        return { data: formattedData, error: null };
+    } catch (error: any) {
+        console.error("Error fetching Binance chart data:", error);
+        return { error: `Failed to fetch chart data from Binance. ${error.message || ''}` };
     }
 }
