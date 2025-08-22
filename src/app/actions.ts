@@ -80,19 +80,19 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
         return { error: 'Both API Key and Secret Key are required.' };
     }
     
+    const db = getAdminDb();
+    if (!db) {
+        console.error("Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
+        return { error: 'The backend database is not configured. Please contact support.' };
+    }
+
     try {
-        const db = getAdminDb();
-        // This is a more robust check to ensure the db object is valid.
-        if (!db || typeof db.collection !== 'function') {
-            console.error("Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
-            return { error: 'The backend database is not configured. Please contact support.' };
-        }
         await db.collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
         });
         
-        revalidatePath('/dashboard');
+        revalidatePath('/'); // Revalidate the root to trigger dashboard reload after redirect
         return { success: 'API keys saved successfully! Redirecting...' };
 
     } catch (error: any) {
@@ -165,12 +165,12 @@ export async function getChartData() {
 
 
 export async function getAlerts() {
+    const db = getAdminDb();
+    if (!db) {
+        console.error("Error: Firestore database is not initialized.");
+        return [];
+    }
     try {
-        const db = getAdminDb();
-        if (!db) {
-            console.error("Error: Firestore database is not initialized.");
-            return [];
-        }
         const snapshot = await db.collection('alerts').orderBy('createdAt', 'desc').get();
         if (snapshot.empty) {
             return [];
@@ -190,12 +190,13 @@ export async function addAlert(prevState: any, formData: FormData) {
     if (!asset || !condition || !target) {
         return { error: 'All fields are required.' };
     }
+    
+    const db = getAdminDb();
+    if (!db) {
+        return { error: 'Database connection failed.' };
+    }
 
     try {
-        const db = getAdminDb();
-        if (!db) {
-            return { error: 'Database connection failed.' };
-        }
         await db.collection('alerts').add({
             asset,
             condition,
@@ -213,12 +214,12 @@ export async function addAlert(prevState: any, formData: FormData) {
 }
 
 export async function deleteAlert(id: string) {
+    const db = getAdminDb();
+    if (!db) {
+        console.error("Error: Firestore database is not initialized.");
+        return;
+    }
     try {
-        const db = getAdminDb();
-        if (!db) {
-            console.error("Error: Firestore database is not initialized.");
-            return;
-        }
         await db.collection('alerts').doc(id).delete();
         revalidatePath('/alerts');
     } catch (error) {

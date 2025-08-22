@@ -4,13 +4,12 @@ import { getAdminDb } from './firebase-admin';
 import Binance from 'node-binance-api';
 
 export async function getBinanceClient() {
+    const db = getAdminDb();
+    if (!db) {
+        throw new Error('Database connection is not available. Please check server configuration.');
+    }
+    
     try {
-        const db = getAdminDb();
-        // This check is important. If db is null or a proxy that throws, we catch it.
-        if (!db || typeof db.collection !== 'function') {
-            throw new Error('Firestore is not properly initialized. Check server logs.');
-        }
-
         const doc = await db.collection('settings').doc('apiKeys').get();
         if (!doc.exists) {
             console.log('API keys document does not exist.');
@@ -39,7 +38,7 @@ export async function getBinanceClient() {
         console.error("Error getting or authenticating Binance client:", error.body ? JSON.parse(error.body) : error.message);
         // If there's an error, it's likely due to invalid keys or permissions.
         // We re-throw a more user-friendly error to be caught by the server action.
-        if (error.body) {
+        if (error.body && JSON.parse(error.body).msg) {
           // Re-throw with a specific message from Binance to be caught by server actions
           throw new Error(`Binance API error: ${JSON.parse(error.body).msg}`);
         }

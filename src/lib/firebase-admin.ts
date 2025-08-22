@@ -64,18 +64,28 @@ function getApp(): admin.App {
 }
 
 
-function getAdminDb(): Firestore {
-  if (!db) {
-    db = getApp().firestore();
+function getAdminDb(): Firestore | null {
+  try {
+    if (!db) {
+      db = getApp().firestore();
+    }
+    return db;
+  } catch (error) {
+    console.error("Failed to get Firestore instance:", error);
+    return null;
   }
-  return db;
 }
 
-function getAdminAuth(): Auth {
-  if (!auth) {
-    auth = getApp().auth();
-  }
-  return auth;
+function getAdminAuth(): Auth | null {
+    try {
+        if (!auth) {
+            auth = getApp().auth();
+        }
+        return auth;
+    } catch (error) {
+        console.error("Failed to get Auth instance:", error);
+        return null;
+    }
 }
 
 export { getAdminAuth, getAdminDb };
