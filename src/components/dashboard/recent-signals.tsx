@@ -14,12 +14,9 @@ import { useEffect, useState } from 'react';
 import type { TradingSignalOutput } from '@/ai/flows/trading-signal-generation';
 
 // Augmented signal type to include fields that are not in TradingSignalOutput
-interface DisplaySignal {
+interface DisplaySignal extends TradingSignalOutput {
     asset: string;
-    signal: string;
-    confidence: number;
     time: string;
-    reason: string;
 }
 
 const getBadgeVariant = (signal: string) => {
@@ -32,6 +29,8 @@ export function RecentSignals({ signals: newSignals }: { signals: TradingSignalO
   const [allSignals, setAllSignals] = useState<DisplaySignal[]>([]);
 
   useEffect(() => {
+    // This code now runs only on the client, after the initial render.
+    // This prevents a hydration mismatch.
     try {
       const storedSignalsRaw = localStorage.getItem('apex-trader-signals');
       const storedSignals = storedSignalsRaw ? JSON.parse(storedSignalsRaw) : [];
@@ -51,6 +50,7 @@ export function RecentSignals({ signals: newSignals }: { signals: TradingSignalO
                 i === a.findIndex(s2 => s2.reason === s.reason)
             );
              try {
+                // Also update localStorage when new signals are received.
                 localStorage.setItem('apex-trader-signals', JSON.stringify(uniqueSignals));
             } catch (error) {
                 console.error("Could not save signals to localStorage", error);
@@ -99,3 +99,4 @@ export function RecentSignals({ signals: newSignals }: { signals: TradingSignalO
     </Card>
   );
 }
+
