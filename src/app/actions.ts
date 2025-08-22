@@ -82,7 +82,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     
     const db = getAdminDb();
     if (!db) {
-        console.error("Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
+        console.error("Critical Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
         return { error: 'The backend database is not configured. Please contact support.' };
     }
 
@@ -90,7 +90,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
         await db.collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
-        });
+        }, { merge: true });
         
         revalidatePath('/'); // Revalidate the root to trigger dashboard reload after redirect
         return { success: 'API keys saved successfully! Redirecting...' };
@@ -110,6 +110,7 @@ export async function getAccountData() {
 
         const info = await binance.account();
         
+        // The binance API can return an error object with `code` and `msg`
         if (!info || info.code) {
              console.error('Binance API Error in getAccountData:', info);
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions.` };
@@ -118,6 +119,7 @@ export async function getAccountData() {
         const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
+        // This is a placeholder for a real P/L calculation
         const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
 
         return {
@@ -167,11 +169,11 @@ export async function getChartData() {
 export async function getAlerts() {
     const db = getAdminDb();
     if (!db) {
-        console.error("Error: Firestore database is not initialized.");
+        console.error("Critical Error: Firestore database is not initialized.");
         return [];
     }
     try {
-        const snapshot = await db.collection('alerts').orderBy('createdAt', 'desc').get();
+        const snapshot = await db.collection('alerts').orderBy('createdAt', 'desc').limit(20).get();
         if (snapshot.empty) {
             return [];
         }
@@ -193,6 +195,7 @@ export async function addAlert(prevState: any, formData: FormData) {
     
     const db = getAdminDb();
     if (!db) {
+        console.error("Critical Error: Firestore database is not initialized.");
         return { error: 'Database connection failed.' };
     }
 
@@ -216,7 +219,9 @@ export async function addAlert(prevState: any, formData: FormData) {
 export async function deleteAlert(id: string) {
     const db = getAdminDb();
     if (!db) {
-        console.error("Error: Firestore database is not initialized.");
+        console.error("Critical Error: Firestore database is not initialized.");
+        // We don't return an error to the client here to avoid complexity,
+        // but the error is logged server-side.
         return;
     }
     try {
