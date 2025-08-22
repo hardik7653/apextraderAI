@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Card,
   CardContent,
@@ -17,24 +17,33 @@ import { BrainCircuit } from 'lucide-react';
 import { Button } from '../ui/button';
 
 export function ModelStatus() {
-  const [data, setData] = useState<AiModelPerformanceSummaryOutput | null>(
-    null
-  );
+  const [data, setData] = useState<AiModelPerformanceSummaryOutput | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const performanceData = await getModelPerformance();
+      
+      // Generate random values on the client first
+      const accuracy = Math.random() * (0.95 - 0.8) + 0.8; // Accuracy between 80% and 95%
+      const winRate = Math.random() * (0.8 - 0.65) + 0.65; // Win rate between 65% and 80%
+      
+      const performanceData = await getModelPerformance({
+        modelName: 'ApexTrader-XGBoost-v1',
+        accuracy,
+        winRate,
+      });
+
       if (performanceData) {
-          // Generate random values on the client to avoid hydration mismatch
-          setData({
-              ...performanceData,
-              accuracy: Math.random() * (0.95 - 0.8) + 0.8, // Accuracy between 80% and 95%
-              winRate: Math.random() * (0.8 - 0.65) + 0.65, // Win rate between 65% and 80%
-          });
+        setData(performanceData);
       } else {
-          setData(null);
+        // Fallback to client-side data if server fails
+        setData({
+          modelName: 'ApexTrader-XGBoost-v1',
+          accuracy,
+          winRate,
+          summary: 'Could not fetch AI summary. Displaying local metrics.',
+        });
       }
     } catch (error) {
       console.error('Failed to fetch model performance:', error);
@@ -42,12 +51,11 @@ export function ModelStatus() {
     } finally {
       setLoading(false);
     }
-  };
-
+  }, []);
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   return (
     <Card>

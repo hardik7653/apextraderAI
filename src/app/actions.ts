@@ -17,10 +17,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { getBinanceClient, getCurrentBinanceEnvironment } from '@/lib/binance';
 
-export async function getModelPerformance() {
-  const input: AiModelPerformanceSummaryInput = {
-    modelName: 'ApexTrader-XGBoost-v1',
-  };
+export async function getModelPerformance(input: AiModelPerformanceSummaryInput) {
   try {
     const result = await aiModelPerformanceSummary(input);
     return result;
