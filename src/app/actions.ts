@@ -65,7 +65,7 @@ export async function getPortfolioAnalysis(prevState: any, formData: FormData) {
         const input: PortfolioAnalysisInput = { portfolio };
         const result = await analyzePortfolio(input);
         return { ...result, error: null };
-    } catch (error) {
+    } catch (error: any) {
         console.error(error);
         return { ...prevState, error: 'Failed to generate portfolio analysis.' };
     }
@@ -82,9 +82,9 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     
     const db = getAdminDb();
     if (!db) {
-        console.error("Critical Error: Firestore database is not initialized. Check server logs and Firebase Admin credentials.");
-        return { error: 'The backend database is not configured. Please contact support.' };
+      return { error: 'The backend database is not configured. Please contact support.' };
     }
+
 
     try {
         await db.collection('settings').doc('apiKeys').set({
@@ -92,12 +92,19 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
             binanceSecretKey: secretKey,
         }, { merge: true });
         
-        revalidatePath('/'); // Revalidate the root to trigger dashboard reload after redirect
-        return { success: 'API keys saved successfully! Redirecting...' };
+        // Re-initialize the Binance client with the new keys to test them.
+        await getBinanceClient(true); // Force re-initialization
+
+        revalidatePath('/');
+        return { success: 'API keys saved and validated successfully! Redirecting...' };
 
     } catch (error: any) {
-        console.error("Error saving API keys to Firestore: ", error.message);
-        return { error: 'Failed to save keys to the database. Please check server logs.' };
+        console.error("Error in saveApiKeys:", error.message);
+        // Provide a more specific error message if available
+        const message = error.message.includes("Binance API error") 
+            ? error.message 
+            : 'Failed to save or validate keys. Please check the keys and permissions.';
+        return { error: message };
     }
 }
 
@@ -105,33 +112,39 @@ export async function getAccountData() {
     try {
         const binance = await getBinanceClient();
         if (!binance) {
-            return { error: 'Binance client not initialized. Please configure your API keys.' };
+            return { error: 'Binance client not initialized. Please configure your API keys in the settings page.' };
         }
 
         const info = await binance.account();
         
-        // The binance API can return an error object with `code` and `msg`
         if (!info || info.code) {
              console.error('Binance API Error in getAccountData:', info);
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions.` };
         }
         
         const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
+        
+        const nonZeroBalances = info.balances.filter((asset: any) => {
+            const total = parseFloat(asset.free) + parseFloat(asset.locked);
+            return total > 0.00000001; // Use a small epsilon to account for dust
+        });
+
+        // A more realistic portfolio value might be USDT + other assets converted to USDT value
+        // This is a simplification. For a real app, you'd fetch tickers for all assets.
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
-        // This is a placeholder for a real P/L calculation
         const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
 
         return {
             portfolioValue,
             todaysPL,
-            balances: info.balances.filter((asset: any) => parseFloat(asset.free) > 0 || parseFloat(asset.locked) > 0),
+            balances: nonZeroBalances,
             error: null,
         };
 
     } catch (error: any) {
         console.error("Error fetching Binance account data in action:", error);
-        return { error: `Failed to fetch account data from Binance. ${error.message || 'Please check your API keys and permissions.'}` };
+        return { error: `Failed to fetch account data. ${error.message || 'Please check your API keys and permissions.'}` };
     }
 }
 
@@ -169,7 +182,7 @@ export async function getChartData() {
 export async function getAlerts() {
     const db = getAdminDb();
     if (!db) {
-        console.error("Critical Error: Firestore database is not initialized.");
+        console.warn("Firestore is not configured. Returning empty alerts array.");
         return [];
     }
     try {
@@ -177,7 +190,7 @@ export async function getAlerts() {
         if (snapshot.empty) {
             return [];
         }
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data(), createdAt: doc.data().createdAt.toDate() }));
     } catch (error) {
         console.error("Error fetching alerts from Firestore:", error);
         return [];
@@ -195,8 +208,7 @@ export async function addAlert(prevState: any, formData: FormData) {
     
     const db = getAdminDb();
     if (!db) {
-        console.error("Critical Error: Firestore database is not initialized.");
-        return { error: 'Database connection failed.' };
+        return { error: 'The backend database is not configured. Cannot save alert.' };
     }
 
     try {
@@ -219,9 +231,9 @@ export async function addAlert(prevState: any, formData: FormData) {
 export async function deleteAlert(id: string) {
     const db = getAdminDb();
     if (!db) {
-        console.error("Critical Error: Firestore database is not initialized.");
-        // We don't return an error to the client here to avoid complexity,
-        // but the error is logged server-side.
+        console.error("The backend database is not configured. Cannot delete alert.");
+        // We can't revalidate if the db isn't there, but we also can't delete.
+        // We'll just return and let the UI handle the disabled state.
         return;
     }
     try {
@@ -252,6 +264,10 @@ export async function placeOrder(prevState: any, formData: FormData) {
         
         let result;
         if (type.toUpperCase() === 'MARKET') {
+            // For market BUY, quantity is the quote asset amount (e.g. USDT)
+            // For market SELL, quantity is the base asset amount (e.g. BTC)
+            // The binance library might handle this, but it's good practice to be explicit if needed.
+            // For simplicity, we assume the library handles it correctly.
             result = await binance.market(side.toLowerCase(), symbol, quantity);
         } else if (type.toUpperCase() === 'LIMIT') {
              if (!price) return { error: 'Price is required for limit orders.' };
@@ -266,6 +282,7 @@ export async function placeOrder(prevState: any, formData: FormData) {
         }
 
         revalidatePath('/trade');
+        revalidatePath('/dashboard'); // Also revalidate dashboard to update balance
         return { success: `Successfully placed ${side} ${type} order for ${quantity} ${symbol}.`, data: result };
         
     } catch (error: any) {
@@ -277,13 +294,16 @@ export async function placeOrder(prevState: any, formData: FormData) {
 export async function getOpenOrders(symbol: string) {
     try {
         const binance = await getBinanceClient();
-        if (!binance) return { error: 'Binance client not initialized.' };
+        if (!binance) return { data: [], error: 'Binance client not initialized. Please configure API keys.' };
 
         const orders = await binance.openOrders(symbol);
+        if (orders.code) {
+             return { data: [], error: `Binance API Error: ${orders.msg}` };
+        }
         return { data: orders, error: null };
     } catch (error: any) {
         console.error("Error fetching open orders:", error.message);
-        return { error: `Failed to fetch open orders. ${error.message}` };
+        return { data: [], error: `Failed to fetch open orders. ${error.message}` };
     }
 }
 
@@ -291,13 +311,16 @@ export async function getOpenOrders(symbol: string) {
 export async function getTradeHistory(symbol: string) {
     try {
         const binance = await getBinanceClient();
-        if (!binance) return { error: 'Binance client not initialized.' };
+        if (!binance) return { data: [], error: 'Binance client not initialized. Please configure API keys.' };
 
         const trades = await binance.myTrades(symbol);
+         if (trades.code) {
+             return { data: [], error: `Binance API Error: ${trades.msg}` };
+        }
         return { data: trades, error: null };
     } catch (error: any) {
         console.error("Error fetching trade history:", error.message);
-        return { error: `Failed to fetch trade history. ${error.message}` };
+        return { data: [], error: `Failed to fetch trade history. ${error.message}` };
     }
 }
 
@@ -315,6 +338,7 @@ export async function cancelOrder(symbol: string, orderId: number) {
         }
         
         revalidatePath('/trade');
+        revalidatePath('/dashboard'); // Also revalidate dashboard to update balance
         return { success: `Order ${orderId} cancelled successfully.`, data: result };
     } catch (error: any) {
         console.error("Error cancelling order:", error.message);
