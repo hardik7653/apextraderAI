@@ -16,9 +16,7 @@ export async function getBinanceClient(forceReinitialization: boolean = false) {
 
     const db = getAdminDb();
     if (!db) {
-        // This is not a user-facing error, but a server config issue.
-        // The action calling this should return a user-friendly message.
-        console.warn("Firestore is not configured. Binance client cannot be initialized.");
+        console.error("Firestore is not configured. Binance client cannot be initialized.");
         binanceClient = null;
         return null;
     }
@@ -27,27 +25,26 @@ export async function getBinanceClient(forceReinitialization: boolean = false) {
         const doc = await db.collection('settings').doc('apiKeys').get();
         if (!doc.exists) {
             console.log('API keys document does not exist in Firestore.');
-            binanceClient = null; // Invalidate client if keys are removed
+            binanceClient = null; 
             return null;
         }
         const apiKeys = doc.data();
 
         if (!apiKeys || !apiKeys.binanceApiKey || !apiKeys.binanceSecretKey) {
             console.log('Binance API keys not found in Firestore document.');
-            binanceClient = null; // Invalidate client if keys are incomplete
+            binanceClient = null; 
             return null;
         }
 
-        // If client exists and keys are the same, and we are not forcing a re-init, return it
+        // If client exists, keys are the same, and not forcing re-init, return it
         if (binanceClient && !forceReinitialization && lastApiKey === apiKeys.binanceApiKey && lastSecretKey === apiKeys.binanceSecretKey) {
             return binanceClient;
         }
         
-        // Update stored keys and create a new client instance
         lastApiKey = apiKeys.binanceApiKey;
         lastSecretKey = apiKeys.binanceSecretKey;
 
-        const binance = new Binance().options({
+        const newBinance = new Binance().options({
             APIKEY: lastApiKey,
             APISECRET: lastSecretKey,
             recvWindow: 5000, 
@@ -55,21 +52,20 @@ export async function getBinanceClient(forceReinitialization: boolean = false) {
 
         // Test the connection by making a lightweight call.
         // This will throw an error if keys are invalid, which is caught below.
-        await binance.account();
+        const accountInfo = await newBinance.account();
+         if (accountInfo.code) { // Binance signals errors with a 'code' field
+            throw new Error(accountInfo.msg || 'Invalid API keys or permissions.');
+        }
         
-        // Cache the successfully authenticated client
-        binanceClient = binance;
+        binanceClient = newBinance;
 
         return binanceClient;
     } catch (error: any) {
-        // This block will catch errors from both Firestore and the Binance API client.
         const errorMessage = error.body ? JSON.parse(error.body).msg : error.message;
         console.error("Error getting or authenticating Binance client:", errorMessage);
         
-        // Invalidate the client if authentication fails
         binanceClient = null; 
 
-        // Re-throw a more user-friendly error to be caught by the server action.
         throw new Error(`Binance API error: ${errorMessage || 'Please check your API keys and permissions.'}`);
     }
 }
