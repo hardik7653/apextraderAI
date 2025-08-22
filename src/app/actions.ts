@@ -60,6 +60,8 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     
     try {
         const db = getAdminDb();
+        // The getAdminDb() will now throw an error if not initialized,
+        // which will be caught by the catch block, so this check is redundant but safe.
         if (!db) {
             console.error("Error: Firestore database is not initialized.");
             return { error: 'The database is not connected. Please contact support.' };

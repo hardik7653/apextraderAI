@@ -16,46 +16,57 @@ function getApp(): admin.App {
     return app;
   }
   
-  if (!process.env.FIREBASE_PROJECT_ID) {
-    // This happens in client-side rendering, which is fine.
-    // The admin SDK should only be used server-side.
-    // We'll throw a more specific error if it's used improperly.
-    return undefined as any;
+  // This check is important. If the environment variables aren't set,
+  // we can't initialize the app. This is expected on the client side,
+  // but would be an error on the server side if we proceed.
+  if (!process.env.FIREBASE_PROJECT_ID || !process.env.FIREBASE_CLIENT_EMAIL || !process.env.FIREBASE_ADMIN_PRIVATE_KEY) {
+     console.error('Firebase Admin SDK environment variables not set. This is a server-side only module.');
+     // We return a proxy that will throw an error if any of its methods are called.
+     // This helps in debugging by clearly stating that the SDK was not initialized.
+     return new Proxy({}, {
+        get(target, prop) {
+            throw new Error(`Firebase Admin SDK not initialized. Missing environment variables. Cannot access property "${String(prop)}".`);
+        }
+     }) as admin.App;
   }
 
   try {
     const serviceAccount: admin.ServiceAccount = {
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        // The private key can be tricky with environment variables
-        privateKey: (process.env.FIREBASE_ADMIN_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+        // The private key must be correctly formatted.
+        privateKey: (process.env.FIREBASE_ADMIN_PRIVATE_KEY).replace(/\\n/g, '\n'),
     };
+
     app = admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
     });
+
   } catch (e: any) {
-    if (e.code !== 'app/duplicate-app') {
+    // If the app is already initialized in a different context, re-use it.
+    if (e.code === 'app/duplicate-app') {
+        app = admin.app();
+    } else {
         console.error('Firebase admin initialization error', e);
+        // Similar to the check above, return a proxy on failure.
+         return new Proxy({}, {
+            get(target, prop) {
+                throw new Error(`Firebase Admin SDK failed to initialize. Cannot access property "${String(prop)}". Reason: ${e.message}`);
+            }
+        }) as admin.App;
     }
   }
-
 
   return app!;
 }
 
 function getAdminAuth(): Auth {
   const adminApp = getApp();
-  if (!adminApp) {
-    throw new Error("The Firebase Admin SDK has not been initialized. This is a server-side only module.");
-  }
   return adminApp.auth();
 }
 
 function getAdminDb(): Firestore {
   const adminApp = getApp();
-  if (!adminApp) {
-    throw new Error("The Firebase Admin SDK has not been initialized. This is a server-side only module.");
-  }
   return adminApp.firestore();
 }
 

@@ -50,7 +50,7 @@ export default function SettingsPage() {
     if (state?.error) {
       toast({
         variant: 'destructive',
-        title: 'Error',
+        title: 'Error Saving Keys',
         description: state.error,
       });
     }
