@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { KeyRound, AlertCircle, Loader, CheckCircle, FlaskConical } from 'lucide-react';
+import { KeyRound, AlertCircle, Loader2, CheckCircle, FlaskConical } from 'lucide-react';
 import { saveApiKeys } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -32,8 +32,8 @@ function SubmitButton() {
     <Button type="submit" disabled={pending} className="w-full">
       {pending ? (
           <>
-            <Loader className="mr-2 h-4 w-4 animate-spin" />
-            Saving...
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Saving & Validating...
           </>
       ) : (
         'Save API Keys & Continue'
@@ -49,10 +49,9 @@ export default function SettingsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (state?.error) {
-      // The toast is good for transient errors, but for a persistent form error,
-      // showing it in an Alert is better. We'll keep the toast for other potential errors.
-    }
+    // The state from useActionState is persistent across renders,
+    // but we only want to show the toast once after a successful submission.
+    // The alert is better for displaying persistent errors.
     if (state?.success) {
       toast({
         variant: 'default',
@@ -63,7 +62,7 @@ export default function SettingsPage() {
       // Redirect to dashboard on successful save
       setTimeout(() => router.push('/dashboard'), 1500);
     }
-  }, [state, toast, router]);
+  }, [state?.success, toast, router]);
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background flex justify-center items-center min-h-screen">
@@ -81,18 +80,18 @@ export default function SettingsPage() {
              <div className="space-y-3 rounded-lg border p-4">
                 <div className="flex items-center justify-between">
                     <Label htmlFor="environment" className="flex flex-col space-y-1">
-                        <span className='flex items-center gap-2 font-semibold text-base'><FlaskConical /> Trading Environment</span>
+                        <span className='flex items-center gap-2 font-semibold text-base'><FlaskConical className="h-5 w-5" /> Trading Environment</span>
                         <span className="font-normal leading-snug text-muted-foreground">
                             Switch between live trading and the sandbox test environment.
                         </span>
                     </Label>
                     <Switch
-                        id="environment"
-                        name="environment"
+                        id="environment-switch"
                         checked={isTestnet}
                         onCheckedChange={setIsTestnet}
-                        value={isTestnet ? "testnet" : "live"}
                     />
+                    {/* Hidden input to pass the actual value to the form */}
+                    <input type="hidden" name="environment" value={isTestnet ? "testnet" : "live"} />
                 </div>
                 <Alert variant={isTestnet ? "default" : "destructive"} className={isTestnet ? "border-blue-500 text-blue-800" : ""}>
                     <AlertCircle className="h-4 w-4" />
@@ -121,6 +120,7 @@ export default function SettingsPage() {
                 type="password"
                 placeholder={`Enter your Binance ${isTestnet ? "Testnet" : "Live"} API Key`}
                 required
+                key={`api-key-${isTestnet ? 'testnet' : 'live'}`}
               />
             </div>
             <div className="space-y-2">
@@ -131,6 +131,7 @@ export default function SettingsPage() {
                 type="password"
                 placeholder={`Enter your Binance ${isTestnet ? "Testnet" : "Live"} Secret Key`}
                 required
+                 key={`secret-key-${isTestnet ? 'testnet' : 'live'}`}
               />
             </div>
              {state?.error && (
@@ -147,7 +148,7 @@ export default function SettingsPage() {
                     <CheckCircle className="h-4 w-4 text-green-500" />
                     <AlertTitle>Success</AlertTitle>
                     <AlertDescription>
-                        {state.success}
+                        {state.success} Redirecting...
                     </AlertDescription>
                 </Alert>
             )}

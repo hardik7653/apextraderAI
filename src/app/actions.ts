@@ -94,18 +94,19 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
         }, { merge: true });
         
         // Force re-initialization of the Binance client to test the new keys.
+        // This will throw an error if keys are invalid, which is caught below.
         await getBinanceClient(true); 
 
         revalidatePath('/'); // Revalidate the current page if needed
         revalidatePath('/dashboard');
         revalidatePath('/layout'); // Revalidate layout to update header
-        return { success: `API keys for ${environment.toUpperCase()} saved and validated! Redirecting...` };
+        return { success: `API keys for ${environment.toUpperCase()} saved and validated successfully!` };
 
     } catch (error: any) {
         console.error("Error in saveApiKeys:", error.message);
         const message = error.message.includes("Binance API error") 
             ? error.message 
-            : `Failed to save or validate keys for ${environment.toUpperCase()}. Please check the keys and permissions.`;
+            : `Failed to save keys for ${environment.toUpperCase()}. Please check them and try again.`;
         return { error: message };
     }
 }
@@ -114,12 +115,15 @@ export async function getAccountData() {
     try {
         const binance = await getBinanceClient();
         if (!binance) {
-            return { error: 'Binance client not initialized. Please configure your API keys in the settings page.' };
+            return { error: 'Binance client not initialized. Please configure your API keys on the settings page.' };
         }
 
+        // The account() call is now made during initialization in getBinanceClient
+        // to validate keys. We can directly use it if it was successful.
         const info = await binance.account();
         
         if (!info || info.code) {
+             // This case should ideally be caught during getBinanceClient initialization
              console.error('Binance API Error in getAccountData:', info);
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions for the selected environment.` };
         }
@@ -135,8 +139,9 @@ export async function getAccountData() {
         // This is a simplification. For a real app, you'd fetch tickers for all assets.
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
+        const env = await getCurrentBinanceEnvironment();
         // On testnet, P/L is often not meaningful, let's just show a random one.
-        const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
+        const todaysPL = env === 'testnet' ? (Math.random() - 0.2) * (portfolioValue * 0.01) : 0; // Replace with real P/L calculation if possible
 
         return {
             portfolioValue,
@@ -265,7 +270,6 @@ export async function placeOrder(prevState: any, formData: FormData) {
         
         let result;
         if (type.toUpperCase() === 'MARKET') {
-            // Market orders on testnet might require slightly different params or may not be as reliable
             result = await binance.market(side.toLowerCase(), symbol, quantity);
         } else if (type.toUpperCase() === 'LIMIT') {
              if (!price) return { error: 'Price is required for limit orders.' };
