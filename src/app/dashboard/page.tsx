@@ -14,10 +14,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface AccountData {
     portfolioValue: number;
     todaysPL: number;
+    balances: any[];
 }
 
 export default function DashboardPage() {
@@ -38,6 +40,7 @@ export default function DashboardPage() {
             setAccountData({
                 portfolioValue: data.portfolioValue || 0,
                 todaysPL: data.todaysPL || 0,
+                balances: data.balances || [],
             });
             setError(null);
         }
@@ -77,6 +80,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-col gap-6">
                     <Skeleton className="h-[300px]" />
+                     <Skeleton className="h-[300px]" />
                 </div>
             </div>
         </div>
@@ -105,7 +109,7 @@ export default function DashboardPage() {
 
   const portfolioValue = accountData?.portfolioValue ?? 0;
   const todaysPL = accountData?.todaysPL ?? 0;
-  const portfolioChange = portfolioValue !== 0 ? (todaysPL / portfolioValue) * 100 : 0;
+  const portfolioChange = portfolioValue > 0 ? (todaysPL / portfolioValue) * 100 : 0;
   const plChange = todaysPL > 0 ? 2.1 : -0.5; // Mock change
 
   return (
@@ -135,7 +139,7 @@ export default function DashboardPage() {
         />
         <StatCard
           title="Tracked Assets"
-          value="12"
+          value={accountData?.balances.length.toString() || '0'}
           change="+2 this week"
           icon={Coins}
           changeColor="text-muted-foreground"

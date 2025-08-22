@@ -59,7 +59,12 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     }
     
     try {
-        await getAdminDb().collection('settings').doc('apiKeys').set({
+        const db = getAdminDb();
+        if (!db) {
+            console.error("Error: Firestore database is not initialized.");
+            return { error: 'The database is not connected. Please contact support.' };
+        }
+        await db.collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
         });
@@ -69,7 +74,7 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
 
     } catch (error) {
         console.error("Error saving API keys to Firestore: ", error);
-        return { error: 'An unexpected error occurred while saving the keys.' };
+        return { error: 'Failed to save keys to the database. Please check server logs.' };
     }
 }
 
@@ -88,16 +93,9 @@ export async function getAccountData() {
              return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions.` };
         }
         
-        const portfolioValue = info.balances.reduce((total: number, asset: any) => {
-            if (asset.asset === 'USDT') {
-                 const assetValue = parseFloat(asset.free) + parseFloat(asset.locked);
-                 return total + assetValue;
-            }
-             // For simplicity, we are not converting other assets to USDT value.
-             // A full implementation would fetch the current price for each asset and multiply.
-            return total;
-        }, 0);
-
+        const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
+        const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
+       
         // P/L is complex and requires historical data. We will mock this for now.
         const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
 
@@ -110,6 +108,6 @@ export async function getAccountData() {
 
     } catch (error: any) {
         console.error("Error fetching Binance account data in action:", error);
-        return { error: `Failed to fetch account data from Binance. ${error.message}` };
+        return { error: `Failed to fetch account data from Binance. ${error.message || 'Please check your API keys and permissions.'}` };
     }
 }
