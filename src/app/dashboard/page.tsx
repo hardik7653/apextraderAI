@@ -19,7 +19,6 @@ import { PortfolioAnalyzer } from '@/components/dashboard/portfolio-analyzer';
 interface AccountData {
     portfolioValue: number;
     balances: any[];
-    error: string | null;
 }
 
 export default function DashboardPage() {
@@ -33,12 +32,13 @@ export default function DashboardPage() {
     try {
         setLoading(true);
         setError(null);
-        setTodaysPL(0); // Reset on each fetch
+        
         const data = await getAccountData();
 
         if (data.error) {
             setError(data.error);
             setAccountData(null);
+            setTodaysPL(0);
         } else {
             const usdtBalance = data.balances.find((asset: any) => asset.asset === 'USDT');
             const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
@@ -46,13 +46,13 @@ export default function DashboardPage() {
             setAccountData({
                 portfolioValue,
                 balances: data.balances || [],
-                error: null,
             });
             setError(null);
 
             // Client-side only calculation after data is set
             const env = await getBinanceEnvironment();
             if (env === 'testnet') {
+                // This calculation is now safely on the client side after the initial render and data fetch.
                 setTodaysPL((Math.random() - 0.2) * (portfolioValue * 0.01));
             } else {
                 setTodaysPL(0);
@@ -62,6 +62,7 @@ export default function DashboardPage() {
         console.error(e);
         setError(e.message || 'An unexpected error occurred while fetching your account data.');
         setAccountData(null);
+        setTodaysPL(0);
     } finally {
         setLoading(false);
     }
