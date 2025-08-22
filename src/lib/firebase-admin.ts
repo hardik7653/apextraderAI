@@ -8,8 +8,9 @@ let auth: Auth | null = null;
 
 function initializeFirebaseAdmin() {
   if (admin.apps.length > 0) {
-    db = admin.firestore();
-    auth = admin.auth();
+    // If already initialized, use the existing app instance
+    if (!db) db = admin.firestore();
+    if (!auth) auth = admin.auth();
     return;
   }
 
@@ -21,11 +22,12 @@ function initializeFirebaseAdmin() {
       !serviceAccountKey
     ) {
       console.warn(
-        'Firebase Admin credentials are not fully set in environment variables. Firebase Admin SDK not initialized.'
+        'Firebase Admin credentials are not fully set in environment variables. Firebase Admin SDK will not be initialized. Backend features will be unavailable.'
       );
-      return;
+      return; // Do not throw, just exit gracefully
     }
     
+    // The private key needs newlines to be correctly parsed.
     const credential = admin.credential.cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
@@ -40,7 +42,9 @@ function initializeFirebaseAdmin() {
 
   } catch (error: any) {
     console.error('Firebase Admin SDK initialization error:', error.message);
-    // Let the app run, the functions will return null.
+    // Let the app run without a backend, functions will return null.
+    db = null;
+    auth = null;
   }
 }
 
@@ -48,16 +52,12 @@ function initializeFirebaseAdmin() {
 initializeFirebaseAdmin();
 
 function getAdminDb(): Firestore | null {
-  if (!db) {
-    console.warn("Firestore Admin is not available. Ensure Firebase Admin SDK is initialized correctly.");
-  }
+  // If db is not initialized, it means the setup is incorrect.
+  // The warning would have already been logged by initializeFirebaseAdmin.
   return db;
 }
 
 function getAdminAuth(): Auth | null {
-  if (!auth) {
-    console.warn("Firebase Auth Admin is not available. Ensure Firebase Admin SDK is initialized correctly.");
-  }
   return auth;
 }
 

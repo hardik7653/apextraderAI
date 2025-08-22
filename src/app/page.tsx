@@ -48,11 +48,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (state?.error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error Saving Keys',
-        description: state.error,
-      });
+      // The toast is good for transient errors, but for a persistent form error,
+      // showing it in an Alert is better. We'll keep the toast for other potential errors.
     }
     if (state?.success) {
       toast({

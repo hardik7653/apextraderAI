@@ -85,22 +85,20 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
       return { error: 'The backend database is not configured. Please contact support.' };
     }
 
-
     try {
         await db.collection('settings').doc('apiKeys').set({
             binanceApiKey: apiKey,
             binanceSecretKey: secretKey,
         }, { merge: true });
         
-        // Re-initialize the Binance client with the new keys to test them.
-        await getBinanceClient(true); // Force re-initialization
+        // Force re-initialization of the Binance client to test the new keys.
+        await getBinanceClient(true); 
 
-        revalidatePath('/');
+        revalidatePath('/'); // Revalidate the current page if needed
         return { success: 'API keys saved and validated successfully! Redirecting...' };
 
     } catch (error: any) {
         console.error("Error in saveApiKeys:", error.message);
-        // Provide a more specific error message if available
         const message = error.message.includes("Binance API error") 
             ? error.message 
             : 'Failed to save or validate keys. Please check the keys and permissions.';
@@ -232,8 +230,6 @@ export async function deleteAlert(id: string) {
     const db = getAdminDb();
     if (!db) {
         console.error("The backend database is not configured. Cannot delete alert.");
-        // We can't revalidate if the db isn't there, but we also can't delete.
-        // We'll just return and let the UI handle the disabled state.
         return;
     }
     try {
@@ -264,10 +260,6 @@ export async function placeOrder(prevState: any, formData: FormData) {
         
         let result;
         if (type.toUpperCase() === 'MARKET') {
-            // For market BUY, quantity is the quote asset amount (e.g. USDT)
-            // For market SELL, quantity is the base asset amount (e.g. BTC)
-            // The binance library might handle this, but it's good practice to be explicit if needed.
-            // For simplicity, we assume the library handles it correctly.
             result = await binance.market(side.toLowerCase(), symbol, quantity);
         } else if (type.toUpperCase() === 'LIMIT') {
              if (!price) return { error: 'Price is required for limit orders.' };
