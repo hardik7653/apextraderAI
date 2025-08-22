@@ -1,6 +1,4 @@
-
 'use client';
-import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { cn } from '@/lib/utils';
@@ -11,11 +9,6 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
-
-const metadata: Metadata = {
-  title: 'ApexTraderAI',
-  description: 'AI-Integrated Quantitative Trading Platform',
-};
 
 export default function RootLayout({
   children,
@@ -28,8 +21,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
        <head>
-        <title>{String(metadata.title)}</title>
-        <meta name="description" content={String(metadata.description)} />
+        <title>ApexTraderAI</title>
+        <meta name="description" content="AI-Integrated Quantitative Trading Platform" />
       </head>
       <body
         className={cn(
