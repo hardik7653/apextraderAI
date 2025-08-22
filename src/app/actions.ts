@@ -9,6 +9,10 @@ import {
   generateTradingSignal,
   TradingSignalInput,
 } from '@/ai/flows/trading-signal-generation';
+import {
+    analyzePortfolio,
+    PortfolioAnalysisInput,
+} from '@/ai/flows/portfolio-analysis';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
 import { getBinanceClient } from '@/lib/binance';
@@ -49,6 +53,24 @@ export async function getTradingSignal(
     return { ...prevState, error: 'Failed to generate trading signal.' };
   }
 }
+
+export async function getPortfolioAnalysis(prevState: any, formData: FormData) {
+    const portfolio = formData.get('portfolio') as string;
+
+    if (!portfolio) {
+        return { ...prevState, error: 'Portfolio data is required.' };
+    }
+
+    try {
+        const input: PortfolioAnalysisInput = { portfolio };
+        const result = await analyzePortfolio(input);
+        return { ...result, error: null };
+    } catch (error) {
+        console.error(error);
+        return { ...prevState, error: 'Failed to generate portfolio analysis.' };
+    }
+}
+
 
 export async function saveApiKeys(prevState: any, formData: FormData) {
     const apiKey = formData.get('apiKey') as string;

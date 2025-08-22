@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { PortfolioAnalyzer } from '@/components/dashboard/portfolio-analyzer';
 
 interface AccountData {
     portfolioValue: number;
@@ -155,6 +156,7 @@ export default function DashboardPage() {
         </div>
         <div className="flex flex-col gap-6">
           <ModelStatus />
+          <PortfolioAnalyzer />
         </div>
       </div>
 
