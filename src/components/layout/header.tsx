@@ -35,7 +35,10 @@ function EnvironmentIndicator() {
     fetchEnv();
   }, [])
 
-  if (!environment) return null;
+  if (environment === null) {
+    // Render nothing on the server and initial client render to prevent hydration mismatch
+    return null; 
+  }
 
   const isTestnet = environment === 'testnet';
 
