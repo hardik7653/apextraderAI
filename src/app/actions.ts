@@ -15,7 +15,7 @@ import {
 } from '@/ai/flows/portfolio-analysis';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { revalidatePath } from 'next/cache';
-import { getBinanceClient } from '@/lib/binance';
+import { getBinanceClient, getCurrentBinanceEnvironment } from '@/lib/binance';
 
 export async function getModelPerformance() {
   const input: AiModelPerformanceSummaryInput = {
@@ -75,9 +75,10 @@ export async function getPortfolioAnalysis(prevState: any, formData: FormData) {
 export async function saveApiKeys(prevState: any, formData: FormData) {
     const apiKey = formData.get('apiKey') as string;
     const secretKey = formData.get('secretKey') as string;
+    const environment = formData.get('environment') as 'live' | 'testnet';
 
-    if (!apiKey || !secretKey) {
-        return { error: 'Both API Key and Secret Key are required.' };
+    if (!apiKey || !secretKey || !environment) {
+        return { error: 'API Key, Secret Key, and Environment are required.' };
     }
     
     const db = getAdminDb();
@@ -86,22 +87,25 @@ export async function saveApiKeys(prevState: any, formData: FormData) {
     }
 
     try {
-        await db.collection('settings').doc('apiKeys').set({
-            binanceApiKey: apiKey,
-            binanceSecretKey: secretKey,
+        await db.collection('settings').doc('binance').set({
+            apiKey,
+            secretKey,
+            environment
         }, { merge: true });
         
         // Force re-initialization of the Binance client to test the new keys.
         await getBinanceClient(true); 
 
         revalidatePath('/'); // Revalidate the current page if needed
-        return { success: 'API keys saved and validated successfully! Redirecting...' };
+        revalidatePath('/dashboard');
+        revalidatePath('/layout'); // Revalidate layout to update header
+        return { success: `API keys for ${environment.toUpperCase()} saved and validated! Redirecting...` };
 
     } catch (error: any) {
         console.error("Error in saveApiKeys:", error.message);
         const message = error.message.includes("Binance API error") 
             ? error.message 
-            : 'Failed to save or validate keys. Please check the keys and permissions.';
+            : `Failed to save or validate keys for ${environment.toUpperCase()}. Please check the keys and permissions.`;
         return { error: message };
     }
 }
@@ -117,7 +121,7 @@ export async function getAccountData() {
         
         if (!info || info.code) {
              console.error('Binance API Error in getAccountData:', info);
-             return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions.` };
+             return { error: `Binance API error: ${info.msg || 'Unknown error'}. Please check if your API keys are correct and have the right permissions for the selected environment.` };
         }
         
         const usdtBalance = info.balances.find((asset: any) => asset.asset === 'USDT');
@@ -131,6 +135,7 @@ export async function getAccountData() {
         // This is a simplification. For a real app, you'd fetch tickers for all assets.
         const portfolioValue = usdtBalance ? parseFloat(usdtBalance.free) + parseFloat(usdtBalance.locked) : 0;
        
+        // On testnet, P/L is often not meaningful, let's just show a random one.
         const todaysPL = (Math.random() - 0.2) * (portfolioValue * 0.01);
 
         return {
@@ -260,6 +265,7 @@ export async function placeOrder(prevState: any, formData: FormData) {
         
         let result;
         if (type.toUpperCase() === 'MARKET') {
+            // Market orders on testnet might require slightly different params or may not be as reliable
             result = await binance.market(side.toLowerCase(), symbol, quantity);
         } else if (type.toUpperCase() === 'LIMIT') {
              if (!price) return { error: 'Price is required for limit orders.' };
@@ -335,5 +341,16 @@ export async function cancelOrder(symbol: string, orderId: number) {
     } catch (error: any) {
         console.error("Error cancelling order:", error.message);
         return { error: `Failed to cancel order. ${error.message}` };
+    }
+}
+
+
+export async function getBinanceEnvironment() {
+    try {
+        const env = await getCurrentBinanceEnvironment();
+        return env;
+    } catch (error) {
+        console.error("Error fetching Binance environment:", error);
+        return 'live'; // Default to live if there's an error
     }
 }

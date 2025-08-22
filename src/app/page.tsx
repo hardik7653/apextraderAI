@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
   Card,
@@ -14,11 +14,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { KeyRound, AlertCircle, Loader, CheckCircle } from 'lucide-react';
+import { KeyRound, AlertCircle, Loader, CheckCircle, FlaskConical } from 'lucide-react';
 import { saveApiKeys } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useRouter } from 'next/navigation';
+import { Switch } from '@/components/ui/switch';
 
 const initialState = {
   success: null,
@@ -43,6 +44,7 @@ function SubmitButton() {
 
 export default function SettingsPage() {
   const [state, formAction] = useActionState(saveApiKeys, initialState);
+  const [isTestnet, setIsTestnet] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
 
@@ -71,35 +73,63 @@ export default function SettingsPage() {
             <KeyRound /> Configure Binance API Keys
           </CardTitle>
           <CardDescription>
-            Enter your Binance API keys to connect your account. This is required to fetch market data and view your portfolio.
+            Enter your Binance API keys to connect your account. You can switch between Live and Testnet environments.
           </CardDescription>
         </CardHeader>
         <form action={formAction}>
           <CardContent className="space-y-4">
+             <div className="space-y-3 rounded-lg border p-4">
+                <div className="flex items-center justify-between">
+                    <Label htmlFor="environment" className="flex flex-col space-y-1">
+                        <span className='flex items-center gap-2 font-semibold text-base'><FlaskConical /> Trading Environment</span>
+                        <span className="font-normal leading-snug text-muted-foreground">
+                            Switch between live trading and the sandbox test environment.
+                        </span>
+                    </Label>
+                    <Switch
+                        id="environment"
+                        name="environment"
+                        checked={isTestnet}
+                        onCheckedChange={setIsTestnet}
+                        value={isTestnet ? "testnet" : "live"}
+                    />
+                </div>
+                <Alert variant={isTestnet ? "default" : "destructive"} className={isTestnet ? "border-blue-500 text-blue-800" : ""}>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>{isTestnet ? "Testnet Mode" : "Live Trading Mode"}</AlertTitle>
+                    <AlertDescription>
+                        {isTestnet 
+                        ? "You are using the Binance Testnet. No real funds will be used."
+                        : "You are in live trading mode. All trades will be executed with real funds."}
+                    </AlertDescription>
+                </Alert>
+            </div>
+            
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Security Warning</AlertTitle>
               <AlertDescription>
-                For security, ensure these API keys only have permission to read data and execute trades. Do not grant withdrawal permissions.
+                For security, ensure API keys only have permission to read data and execute trades. Do not grant withdrawal permissions.
               </AlertDescription>
             </Alert>
+
             <div className="space-y-2">
-              <Label htmlFor="apiKey">API Key</Label>
+              <Label htmlFor="apiKey">API Key ({isTestnet ? "Testnet" : "Live"})</Label>
               <Input
                 id="apiKey"
                 name="apiKey"
                 type="password"
-                placeholder="Enter your Binance API Key"
+                placeholder={`Enter your Binance ${isTestnet ? "Testnet" : "Live"} API Key`}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="secretKey">Secret Key</Label>
+              <Label htmlFor="secretKey">Secret Key ({isTestnet ? "Testnet" : "Live"})</Label>
               <Input
                 id="secretKey"
                 name="secretKey"
                 type="password"
-                placeholder="Enter your Binance Secret Key"
+                placeholder={`Enter your Binance ${isTestnet ? "Testnet" : "Live"} Secret Key`}
                 required
               />
             </div>
