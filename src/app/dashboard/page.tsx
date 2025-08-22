@@ -25,7 +25,7 @@ interface AccountData {
 export default function DashboardPage() {
   const [signals, setSignals] = useState<TradingSignalOutput[]>([]);
   const [accountData, setAccountData] = useState<AccountData | null>(null);
-  const [todaysPL, setTodaysPL] = useState<number | null>(null);
+  const [todaysPL, setTodaysPL] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +33,7 @@ export default function DashboardPage() {
     try {
         setLoading(true);
         setError(null);
-        setTodaysPL(null); // Reset on each fetch
+        setTodaysPL(0); // Reset on each fetch
         const data = await getAccountData();
 
         if (data.error) {
@@ -126,9 +126,8 @@ export default function DashboardPage() {
   }
 
   const portfolioValue = accountData?.portfolioValue ?? 0;
-  const finalTodaysPL = todaysPL ?? 0;
-  const portfolioChange = portfolioValue > 0 ? (finalTodaysPL / portfolioValue) * 100 : 0;
-  const plChange = finalTodaysPL > 0 ? 2.1 : -0.5; // Mock change
+  const portfolioChange = portfolioValue > 0 ? (todaysPL / portfolioValue) * 100 : 0;
+  const plChange = todaysPL > 0 ? 2.1 : -0.5; // Mock change
 
   return (
     <div className="p-4 sm:p-6 md:p-8 space-y-6 bg-background">
@@ -143,10 +142,10 @@ export default function DashboardPage() {
         />
         <StatCard
           title="Today's P/L"
-          value={`$${finalTodaysPL.toFixed(2)}`}
+          value={`$${todaysPL.toFixed(2)}`}
           change={`${plChange.toFixed(2)}%`}
           icon={BarChart}
-          changeColor={finalTodaysPL >= 0 ? 'text-green-500' : 'text-red-500'}
+          changeColor={todaysPL >= 0 ? 'text-green-500' : 'text-red-500'}
         />
         <StatCard
           title="Active Bots"
