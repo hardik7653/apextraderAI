@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -15,7 +16,7 @@ import {
   Signal,
   BrainCircuit,
   Bell,
-  Settings,
+  Landmark,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
@@ -28,6 +29,12 @@ export function AppSidebar() {
       icon: LayoutDashboard,
       label: 'Dashboard',
       isActive: pathname === '/dashboard',
+    },
+     {
+      href: '/trade',
+      icon: Landmark,
+      label: 'Trade',
+      isActive: pathname === '/trade',
     },
     {
       href: '/signals',

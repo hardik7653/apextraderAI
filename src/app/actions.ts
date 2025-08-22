@@ -231,3 +231,93 @@ export async function deleteAlert(id: string) {
         console.error("Error deleting alert from Firestore:", error);
     }
 }
+
+// Trading Actions
+export async function placeOrder(prevState: any, formData: FormData) {
+    const symbol = formData.get('symbol') as string;
+    const side = formData.get('side') as string;
+    const type = formData.get('type') as string;
+    const quantity = formData.get('quantity') as string;
+    const price = formData.get('price') as string | null;
+
+    if (!symbol || !side || !type || !quantity) {
+        return { error: 'Missing required order parameters.' };
+    }
+    
+    try {
+        const binance = await getBinanceClient();
+        if (!binance) {
+            return { error: 'Binance client is not initialized.' };
+        }
+        
+        let result;
+        if (type.toUpperCase() === 'MARKET') {
+            result = await binance.market(side.toLowerCase(), symbol, quantity);
+        } else if (type.toUpperCase() === 'LIMIT') {
+             if (!price) return { error: 'Price is required for limit orders.' };
+             result = await binance.order(side.toLowerCase(), symbol, quantity, price, {type: 'LIMIT'});
+        } else {
+            return { error: `Unsupported order type: ${type}` };
+        }
+
+        if (result.code) {
+             console.error("Binance order error:", result);
+             return { error: `Binance API Error: ${result.msg}` };
+        }
+
+        revalidatePath('/trade');
+        return { success: `Successfully placed ${side} ${type} order for ${quantity} ${symbol}.`, data: result };
+        
+    } catch (error: any) {
+        console.error("Error placing order:", error.message);
+        return { error: `Failed to place order. ${error.message}` };
+    }
+}
+
+export async function getOpenOrders(symbol: string) {
+    try {
+        const binance = await getBinanceClient();
+        if (!binance) return { error: 'Binance client not initialized.' };
+
+        const orders = await binance.openOrders(symbol);
+        return { data: orders, error: null };
+    } catch (error: any) {
+        console.error("Error fetching open orders:", error.message);
+        return { error: `Failed to fetch open orders. ${error.message}` };
+    }
+}
+
+
+export async function getTradeHistory(symbol: string) {
+    try {
+        const binance = await getBinanceClient();
+        if (!binance) return { error: 'Binance client not initialized.' };
+
+        const trades = await binance.myTrades(symbol);
+        return { data: trades, error: null };
+    } catch (error: any) {
+        console.error("Error fetching trade history:", error.message);
+        return { error: `Failed to fetch trade history. ${error.message}` };
+    }
+}
+
+
+export async function cancelOrder(symbol: string, orderId: number) {
+     try {
+        const binance = await getBinanceClient();
+        if (!binance) return { error: 'Binance client not initialized.' };
+
+        const result = await binance.cancel(symbol, orderId);
+        
+         if (result.code) {
+             console.error("Binance cancel order error:", result);
+             return { error: `Binance API Error: ${result.msg}` };
+        }
+        
+        revalidatePath('/trade');
+        return { success: `Order ${orderId} cancelled successfully.`, data: result };
+    } catch (error: any) {
+        console.error("Error cancelling order:", error.message);
+        return { error: `Failed to cancel order. ${error.message}` };
+    }
+}

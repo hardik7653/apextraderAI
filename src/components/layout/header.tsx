@@ -15,6 +15,7 @@ function getTitleFromPathname(pathname: string) {
     if (pathname.startsWith('/signals')) return 'Trading Signals';
     if (pathname.startsWith('/performance')) return 'Model Performance';
     if (pathname.startsWith('/alerts')) return 'Alerts';
+    if (pathname.startsWith('/trade')) return 'Trade';
     return 'ApexTraderAI';
 }
 
